@@ -1578,24 +1578,29 @@
     if(ch === '__none__') return chars.length === 0;
     return chars.indexOf(ch) >= 0;
   }
-  /* 브랜드 칩 정렬: 산리오 → 먼작귀 → 개수 많은 순 → 기타 마지막 */
-  function sortFigureBrands(counts){
-    var rank = {'산리오':0, '치이카와(먼작귀)':1, '다마고치':2, '기타':99};
-    return Object.keys(counts).sort(function(a,b){
-      var ra = rank[a] == null ? 50 : rank[a], rb = rank[b] == null ? 50 : rank[b];
-      if(ra !== rb) return ra - rb;
-      return (counts[b] - counts[a]) || a.localeCompare(b, 'ko');
-    });
+  /* 브랜드·캐릭터 이름 정렬: 가나다순. '전체'는 맨 앞, '기타'·'캐릭터 없음'·'시리즈 없음'은 맨 뒤. */
+  function compareNamesKo(a, b){
+    if((a === '전체') !== (b === '전체')) return a === '전체' ? -1 : 1;
+    var aLast = a === '기타' || a === '캐릭터 없음' || a === '시리즈 없음';
+    var bLast = b === '기타' || b === '캐릭터 없음' || b === '시리즈 없음';
+    if(aLast !== bLast) return aLast ? 1 : -1;
+    return String(a).localeCompare(String(b), 'ko');
   }
-  /* 캐릭터 칩 정렬: 브랜드 대표 캐릭터 순서 먼저, 직접 입력한 캐릭터는 개수 순 */
+  function sortNamesKo(names){
+    return names.slice().sort(compareNamesKo);
+  }
+  function sortFigureBrands(counts){
+    return sortNamesKo(Object.keys(counts));
+  }
   function sortFigureChars(brand, counts){
-    var known = CHARACTERS[brand] || [];
-    return Object.keys(counts).sort(function(a,b){
-      var ia = known.indexOf(a), ib = known.indexOf(b);
-      if((ia < 0) !== (ib < 0)) return ia < 0 ? 1 : -1;
-      if(ia >= 0 && ib >= 0) return ia - ib;
-      return (counts[b] - counts[a]) || a.localeCompare(b, 'ko');
-    });
+    return sortNamesKo(Object.keys(counts));
+  }
+  /* 시리즈 칩·그룹 소제목 정렬: 브랜드 가나다순 먼저, 같은 브랜드 안에서는 시리즈 가나다순. */
+  function compareSeriesKeysKo(a, b){
+    var pa = String(a).split('|'), pb = String(b).split('|');
+    var d = compareNamesKo(pa[0], pb[0]);
+    if(d) return d;
+    return compareNamesKo(pa[1] || '시리즈 없음', pb[1] || '시리즈 없음');
   }
   function seriesOf(it, cat){
     if(cat !== '인형·피규어') return '';
@@ -2524,9 +2529,7 @@
     });
     if(figureMode && view.hbrand !== '전체' && !brandCounts[view.hbrand]){ view.hbrand = '전체'; view.hchar = '전체'; }
     var brands = figureMode ? sortFigureBrands(brandCounts)
-      : Object.keys(brandCounts).sort(function(a,b){
-          return (brandCounts[b] - brandCounts[a]) || a.localeCompare(b, 'ko');
-        });
+      : sortNamesKo(Object.keys(brandCounts));
     if(elHomeBrandWrap) elHomeBrandWrap.classList.toggle('hidden', !brands.length);
     var brandTotal = brands.reduce(function(sum,b){ return sum + brandCounts[b]; }, 0);
     var brandHtml = '<button class="chip' + (view.hbrand === '전체' ? ' on' : '') + '" data-hbrand="전체" type="button">전체 브랜드 <span class="n">' + brandTotal + '</span></button>';
@@ -2557,9 +2560,7 @@
     if(figureMode && view.hchar !== '전체' && view.hchar !== '__none__' && !charCounts[view.hchar]) view.hchar = '전체';
     if(figureMode && view.hchar === '__none__' && !charNone) view.hchar = '전체';
     var chars = figureMode ? sortFigureChars(view.hbrand, charCounts)
-      : Object.keys(charCounts).sort(function(a,b){
-          return (charCounts[b] - charCounts[a]) || a.localeCompare(b, 'ko');
-        });
+      : sortNamesKo(Object.keys(charCounts));
     var showChars = figureMode ? (view.hbrand !== '전체' && (chars.length > 0 || charNone > 0)) : chars.length > 0;
     if(elHomeCharWrap) elHomeCharWrap.classList.toggle('hidden', !showChars);
     var charHtml = '<button class="chip' + (view.hchar === '전체' ? ' on' : '') + '" data-hchar="전체" type="button">전체 캐릭터 <span class="n">' + charTotal + '</span></button>';
@@ -2585,9 +2586,7 @@
       });
       if(view.hseries !== '전체' && view.hseries !== '__none__' && !seriesCounts[view.hseries]) view.hseries = '전체';
       if(view.hseries === '__none__' && !seriesNone) view.hseries = '전체';
-      var seriesKeys = Object.keys(seriesCounts).sort(function(a,b){
-        return (seriesCounts[b] - seriesCounts[a]) || a.localeCompare(b, 'ko');
-      });
+      var seriesKeys = Object.keys(seriesCounts).sort(compareSeriesKeysKo);
       var seriesHtml = '<button class="chip' + (view.hseries === '전체' ? ' on' : '') + '" data-hseries="전체" type="button">전체 시리즈 <span class="n">' + seriesTotal + '</span></button>';
       seriesKeys.forEach(function(k){
         var parts = k.split('|');
@@ -2644,9 +2643,12 @@
     } else {
       list.sort(function(a,b){
         if(view.hcat === '인형·피규어'){
-          var ba = figureBrandOf(a, a.category), bb = figureBrandOf(b, b.category);
-          if((ba === '') !== (bb === '')) return ba === '' ? 1 : -1;
-          if(ba !== bb) return ba.localeCompare(bb, 'ko');
+          var ka = seriesKeyOf(a, a.category), kb = seriesKeyOf(b, b.category);
+          if((ka === '') !== (kb === '')) return ka === '' ? 1 : -1;
+          var ba = ka ? ka.split('|')[0] : figureBrandKeyOf(a, a.category);
+          var bb = kb ? kb.split('|')[0] : figureBrandKeyOf(b, b.category);
+          var bd = compareNamesKo(ba, bb);
+          if(bd) return bd;
           var sa = seriesOf(a, a.category), sb = seriesOf(b, b.category);
           if((sa === '') !== (sb === '')) return sa === '' ? 1 : -1;
           if(sa !== sb) return sa.localeCompare(sb, 'ko');
@@ -3028,9 +3030,7 @@
     });
     if(view.wseries !== '전체' && view.wseries !== '__none__' && !counts[view.wseries]) view.wseries = '전체';
     if(view.wseries === '__none__' && !none) view.wseries = '전체';
-    var keys = Object.keys(counts).sort(function(a,b){
-      return (counts[b] - counts[a]) || a.localeCompare(b, 'ko');
-    });
+    var keys = Object.keys(counts).sort(compareSeriesKeysKo);
     var html = '<button class="chip' + (view.wseries === '전체' ? ' on' : '') + '" data-wseries="전체" type="button">전체 시리즈 <span class="n">' + total + '</span></button>';
     keys.forEach(function(k){
       var parts = k.split('|');
@@ -3400,7 +3400,7 @@
           ? '산리오·치이카와(먼작귀)·다마고치는 눌러서 고르고, 다른 브랜드는 직접 적어 주세요.'
           : '브랜드가 있으면 적어 두면 검색과 브랜드 필터에서 바로 찾을 수 있어요.');
     }
-    fBrandPicks.innerHTML = (isBag ? BAG_BRANDS : FIGURE_BRANDS).map(function(b){
+    fBrandPicks.innerHTML = sortNamesKo(isBag ? BAG_BRANDS : FIGURE_BRANDS).map(function(b){
       return '<button type="button" data-brand="' + esc(b) + '" class="' + (fBrand.value.trim() === b ? 'on' : '') + '">🏷️ ' + esc(b) + '</button>';
     }).join('');
     renderCharacterPicks();
@@ -3411,7 +3411,7 @@
     if(fCharacterWrap) fCharacterWrap.classList.toggle('hidden', !show);
     if(fSeriesWrap) fSeriesWrap.classList.toggle('hidden', formCategory !== '인형·피규어');
     if(!show || !fCharacterPicks) return;
-    var list = CHARACTERS[brand] || CHARACTERS['산리오'].concat(CHARACTERS['치이카와(먼작귀)']);
+    var list = sortNamesKo(CHARACTERS[brand] || CHARACTERS['산리오'].concat(CHARACTERS['치이카와(먼작귀)']));
     fCharacterPicks.innerHTML = list.map(function(c){
       return '<button type="button" data-character="' + esc(c) + '" class="' + (fCharacter.value.trim() === c ? 'on' : '') + '">🧸 ' + esc(c) + '</button>';
     }).join('');
@@ -3869,7 +3869,7 @@
     if(wBrandPicks){
       var showBrandPicks = wDraft.cat === '인형·피규어' || wDraft.cat === '소품·굿즈';
       wBrandPicks.classList.toggle('hidden', !showBrandPicks);
-      wBrandPicks.innerHTML = FIGURE_BRANDS.map(function(b){
+      wBrandPicks.innerHTML = sortNamesKo(FIGURE_BRANDS).map(function(b){
         return '<button type="button" data-wbrand-pick="' + esc(b) + '" class="'
           + (wBrand && wBrand.value.trim() === b ? 'on' : '') + '">🏷️ ' + esc(b) + '</button>';
       }).join('');

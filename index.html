@@ -6473,5 +6473,39 @@ body[data-gyaru="true"][data-theme="usagi"]{--gyaru-bg:#fff4c2;--gyaru-tile:url(
 .hero h1{font-size:22px!important;margin:0 0 8px!important}
 .hero .bubble{font-size:13px!important;line-height:1.5!important;padding:8px 11px!important;border-radius:12px!important}
 </style>
+<style id="card-border-fix-v1">
+/* card-border-fix-v1: 갸루 배경 패턴이 카드 테두리를 가리지 않게 분리.
+   패턴은 body 배경으로 카드 뒤에만 깔리고, 카드는 불투명 배경과
+   테마색을 섞은 선명한 테두리로 패턴 위에 또렷하게 서게 한다. */
+body[data-gyaru="true"]{--card-edge:color-mix(in srgb,var(--coral) 45%,var(--line))}
+body[data-gyaru="true"] .wrap{position:relative;z-index:1}
+body[data-gyaru="true"] .hero,
+body[data-gyaru="true"] .item,
+body[data-gyaru="true"] .wcard:not(.pass),
+body[data-gyaru="true"] .mc-card,
+body[data-gyaru="true"] .mc-row,
+body[data-gyaru="true"] .wallet{position:relative;z-index:1;background:var(--card)!important;border:1.5px solid var(--card-edge)!important;box-shadow:0 2px 10px rgba(60,45,30,.10)!important;opacity:1}
+body[data-gyaru="true"] .wcard.pass{border:1.5px solid var(--card-edge)!important;background:var(--card)!important}
+body[data-gyaru="true"] .item.cleanup{border-color:var(--warn)!important}
+body[data-gyaru="true"] .empty{position:relative;z-index:1;background:var(--card)!important;border:1.5px dashed var(--card-edge)!important;opacity:1}
+body[data-gyaru="true"] .hero::after{border-bottom-color:var(--card-edge)!important}
+body[data-gyaru="true"] .htabs,
+body[data-gyaru="true"] .wstatus,
+body[data-gyaru="true"] .mc-subtabs{opacity:1!important;background:var(--paper-2)!important;border:1.5px solid var(--card-edge)!important}
+body[data-gyaru="true"] .char-current,
+body[data-gyaru="true"] .char-pick:not(.on),
+body[data-gyaru="true"] .mode-btn:not(.on),
+body[data-gyaru="true"] .stat:not(.on),
+body[data-gyaru="true"] .chip:not(.on),
+body[data-gyaru="true"] .clean3-btn:not(.open),
+body[data-gyaru="true"] .char-brand-head:not(.on),
+body[data-gyaru="true"] .bubble,
+body[data-gyaru="true"] .mascot,
+body[data-gyaru="true"] .mc-anchor-btn{background:var(--card)!important;border:1px solid var(--card-edge)!important;opacity:1}
+body[data-gyaru="true"] .mode-btn.on,
+body[data-gyaru="true"] .stat.on{border:1.5px solid var(--coral)!important;opacity:1}
+body[data-gyaru="true"] .searchbox.open,
+body[data-gyaru="true"] .searchwrap.open{background:var(--card)!important;border:1px solid var(--card-edge)!important}
+</style>
 </body>
 </html>

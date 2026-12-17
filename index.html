@@ -500,6 +500,12 @@
   .sparks{font-size:12px; letter-spacing:1px; color:var(--line);}
   .sparks i{font-style:normal;}
   .sparks i.on{color:var(--coral);}
+  .price-hist{margin:3px 0 0; font-size:11.5px; color:var(--ink-faint); line-height:1.45; word-break:break-word;}
+  .price-hist .down, .price-hist-box .down{color:var(--ok); font-weight:700;}
+  .price-hist .up, .price-hist-box .up{color:var(--out); font-weight:700;}
+  .price-hist-box{margin-top:6px; padding:8px 10px; border:1px dashed var(--line); border-radius:12px;
+    background:var(--paper-2); font-size:12px; color:var(--ink-soft); line-height:1.65; word-break:break-word;}
+  .price-hist-box b{color:var(--ink);}
   .wreason,.wmemo{margin:4px 0 0; font-size:12.5px; line-height:1.45; color:var(--ink-soft); word-break:break-word;}
   .wreason{color:var(--coral-deep);}
   .wreason b{font-weight:700;}
@@ -1156,6 +1162,11 @@
         </select>
       </div>
     </div>
+    <div class="field" id="f_use_by_wrap">
+      <label for="f_use_by">사용기한 (직접 입력, 선택)</label>
+      <input type="date" id="f_use_by">
+      <div class="hint">제품에 적힌 사용기한이 있으면 적어 주세요. 비워 두면 개봉일 + 개봉 후 사용기간으로 계산해요. 둘 다 있으면 더 이른 날짜를 기준으로 알려요.</div>
+    </div>
     <div class="field" id="f_exp_wrap">
       <label for="f_exp">유통기한</label>
       <input type="date" id="f_exp">
@@ -1238,6 +1249,7 @@
     <div class="field">
       <label for="w_price">예상 가격</label>
       <input id="w_price" type="number" inputmode="numeric" min="0" step="1000" placeholder="0">
+      <div class="price-hist-box hidden" id="w_price_history"></div>
     </div>
     <div class="field">
       <label for="w_url">상품 링크 (선택)</label>
@@ -1285,6 +1297,16 @@
       <div class="field">
         <label for="m_unit">단위</label>
         <select id="m_unit"></select>
+      </div>
+    </div>
+    <div class="two hidden" id="m_opened_wrap">
+      <div class="field">
+        <label for="m_opened">개봉일 (선택)</label>
+        <input type="date" id="m_opened">
+      </div>
+      <div class="field">
+        <label for="m_use_by">사용기한 (선택)</label>
+        <input type="date" id="m_use_by">
       </div>
     </div>
     <div class="field">
@@ -2173,6 +2195,7 @@
       photo: typeof o.photo === 'string' ? o.photo : '',
       opened: /^\d{4}-\d{2}-\d{2}$/.test(String(o.opened || '')) ? o.opened : '',
       useMonths: USE_MONTHS.indexOf(Number(o.useMonths)) >= 0 ? Number(o.useMonths) : (category === '화장품' ? 12 : 0),
+      useBy: /^\d{4}-\d{2}-\d{2}$/.test(String(o.useBy || '')) ? o.useBy : '',
       qty: Math.max(0, Math.min(999, Math.round(Number(o.qty) || 0))),
       unit: UNITS.indexOf(o.unit) >= 0 ? o.unit : '개',
       low: Math.max(0, Math.min(998, Math.round(Number(o.low) || 0))),
@@ -2223,8 +2246,11 @@
   }
   var STATUS_LABEL = {plenty:'여유', low:'곧 떨어짐', out:'다 떨어짐'};
   function cosmeticExpiry(it){
-    if(!it || it.category !== '화장품' || !it.opened) return null;
-    return addMonths(it.opened, Number(it.useMonths) || 12);
+    if(!it || it.category !== '화장품') return null;
+    var direct = parseDate(it.useBy);
+    var byOpened = it.opened ? addMonths(it.opened, Number(it.useMonths) || 12) : null;
+    if(direct && byOpened) return direct < byOpened ? direct : byOpened;
+    return direct || byOpened;
   }
   function expiryDays(it){
     var ds = [];
@@ -2236,7 +2262,7 @@
   }
   function isSoon(it){
     var d = expiryDays(it);
-    return d !== null && d <= 7;
+    return d !== null && d <= 30;
   }
   function needsBuy(it){
     if(it.disposition === '버릴 예정' || it.disposition === '나눔·판매 예정') return false;
@@ -2277,6 +2303,36 @@
   }
 
   /* ================= 위시 data ================= */
+  function normalizePriceHistory(v){
+    if(!Array.isArray(v)) return [];
+    var out = [];
+    v.forEach(function(h){
+      if(!h || typeof h !== 'object') return;
+      var from = Math.max(0, Math.round(Number(h.from) || 0));
+      var to = Math.max(0, Math.round(Number(h.to) || 0));
+      if(from === to) return;
+      var at = /^\d{4}-\d{2}-\d{2}$/.test(String(h.at || '')) ? h.at : '';
+      if(!at && Number(h.at)) at = fmtDate(new Date(Number(h.at)));
+      if(!at) return;
+      out.push({from: from, to: to, at: at});
+    });
+    return out.slice(-30);
+  }
+  function recordPriceChange(it, newPrice){
+    var oldPrice = Math.max(0, Math.round(Number(it.price) || 0));
+    var nextPrice = Math.max(0, Math.round(Number(newPrice) || 0));
+    if(oldPrice === nextPrice) return false;
+    it.priceHistory = normalizePriceHistory(it.priceHistory);
+    it.priceHistory.push({from: oldPrice, to: nextPrice, at: fmtDate(today())});
+    it.priceHistory = it.priceHistory.slice(-30);
+    return true;
+  }
+  function priceText(n){ return Number(n) > 0 ? won(n) : '가격 미정'; }
+  function priceChangeText(h){
+    var arrow = h.to < h.from ? '📉' : '📈';
+    var cls = h.to < h.from ? 'down' : 'up';
+    return arrow + ' <span class="' + cls + '">' + esc(priceText(h.from)) + ' → ' + esc(priceText(h.to)) + '</span> · ' + esc(String(h.at).replace(/-/g, '.'));
+  }
   function normalizeWish(o){
     return {
       id: String(o.id || uid('w')),
@@ -2288,6 +2344,7 @@
       series: String(o.series || '').trim().slice(0, 40),
       interest: Math.min(3, Math.max(1, Math.round(Number(o.interest) || 1))),
       price: Math.max(0, Math.round(Number(o.price) || 0)),
+      priceHistory: normalizePriceHistory(o.priceHistory),
       status: (o.status === '고민 중' || WSTATUS.indexOf(o.status) < 0) ? '찜' : o.status,
       reason: String(o.reason || '').slice(0, 300),
       memo: String(o.memo || '').slice(0, 300),
@@ -2619,10 +2676,14 @@
   function ddayBadge(it){
     var d = expiryDays(it);
     if(d === null) return '';
+    var ce = cosmeticExpiry(it);
+    var ceDays = ce ? Math.round((ce - today()) / 86400000) : null;
+    var expDays = daysLeft(it.exp);
+    var src = (ceDays !== null && (expDays === null || ceDays <= expDays)) ? '사용기한' : '유통기한';
     var cls = 'dday', label;
-    if(d < 0){ cls += ' urgent'; label = '만료 ' + Math.abs(d) + '일'; }
-    else if(d === 0){ cls += ' urgent'; label = 'D-DAY'; }
-    else { label = (cosmeticExpiry(it) && daysLeft(it.exp) === null ? '사용기한 D-' : 'D-') + d; if(d <= 7) cls += ' urgent'; else if(d <= 30) cls += ' soon'; }
+    if(d < 0){ cls += ' urgent'; label = src + ' 만료 ' + Math.abs(d) + '일'; }
+    else if(d === 0){ cls += ' urgent'; label = src + ' D-DAY'; }
+    else { label = src + ' D-' + d; if(d <= 7) cls += ' urgent'; else if(d <= 30) cls += ' soon'; }
     return '<span class="' + cls + '">' + label + '</span>';
   }
   function homeCard(it, dups){
@@ -2674,10 +2735,15 @@
     }
     if(it.category === '가방' && it.compartments) html += '<div class="detail-line bag-line">🗂️ <b>칸 배치</b> ' + esc(it.compartments) + '</div>';
     if(it.place) html += '<div class="detail-line">📍 <b>보관 위치</b> ' + esc(it.place) + '</div>';
-    if(it.opened){
+    if(it.opened || it.useBy || it.exp){
       var ce = cosmeticExpiry(it);
-      html += '<div class="detail-line">🗓️ <b>개봉일</b> ' + esc(it.opened.replace(/-/g, '.'))
-        + (ce ? ' · <b>사용기한</b> ' + esc(fmtDate(ce).replace(/-/g, '.')) + ' (' + (Number(it.useMonths) || 12) + '개월)' : '') + '</div>';
+      var dateBits = [];
+      if(it.opened) dateBits.push('<b>개봉일</b> ' + esc(it.opened.replace(/-/g, '.')));
+      if(ce) dateBits.push('<b>사용기한</b> ' + esc(fmtDate(ce).replace(/-/g, '.'))
+        + (it.useBy && fmtDate(ce) === it.useBy ? ' (직접 입력)' : (it.opened ? ' (개봉 후 ' + (Number(it.useMonths) || 12) + '개월)' : '')));
+      else if(it.useBy) dateBits.push('<b>사용기한</b> ' + esc(it.useBy.replace(/-/g, '.')));
+      if(it.exp) dateBits.push('<b>유통기한</b> ' + esc(it.exp.replace(/-/g, '.')));
+      if(dateBits.length) html += '<div class="detail-line">🗓️ ' + dateBits.join(' · ') + '</div>';
     }
     if(it.memo) html += '<div class="memo">' + esc(it.memo) + '</div>';
     html +=     '</div>';
@@ -2737,7 +2803,7 @@
     }
 
     var filterBits = [];
-    if(view.status) filterBits.push(view.status === 'soon' ? '유통기한 임박(D-7 이내)' : '상태 「' + STATUS_LABEL[view.status] + '」');
+    if(view.status) filterBits.push(view.status === 'soon' ? '기한 임박(D-30 이내)' : '상태 「' + STATUS_LABEL[view.status] + '」');
     if(view.hcat !== '전체') filterBits.push('카테고리 「' + view.hcat + '」');
     if(view.hcat === '화장품' && view.hsubtype !== '전체') filterBits.push('종류 「' + view.hsubtype + '」');
     if(view.hbrand !== '전체') filterBits.push('브랜드 「' + view.hbrand + '」');
@@ -2873,6 +2939,11 @@
     html +=     '<div class="wprice">'
               + (it.price > 0 ? '<span class="price">' + won(it.price) + '</span>' : '<span class="price zero">가격 미정</span>')
               + sparks(it.interest) + '</div>';
+    var ph = normalizePriceHistory(it.priceHistory);
+    if(ph.length){
+      html += '<p class="price-hist">' + priceChangeText(ph[ph.length - 1])
+        + (ph.length > 1 ? ' · 가격 변동 ' + ph.length + '회' : '') + '</p>';
+    }
     if(it.url) html += '<div class="linkrow"><a class="linkbtn" href="' + esc(it.url) + '">'
       + (/(?:youtube\.com|youtu\.be)/i.test(it.url) ? '📺 영상 보러가기' : '🔗 상품 보러가기') + '</a></div>';
     if(it.reason) html += '<p class="wreason"><b>왜?</b> ' + esc(it.reason) + '</p>';
@@ -3272,6 +3343,7 @@
   var fPlace = document.getElementById('f_place');
   var fOpened = document.getElementById('f_opened');
   var fUseMonths = document.getElementById('f_use_months');
+  var fUseBy = document.getElementById('f_use_by');
   var fCharacter = document.getElementById('f_character');
   var fCharacterWrap = document.getElementById('f_character_wrap');
   var fCharacterPicks = document.getElementById('f_character_picks');
@@ -3370,10 +3442,12 @@
     var qtyWrap = document.getElementById('f_qty_wrap');
     var lowWrap = document.getElementById('f_low_wrap');
     var openedWrap = document.getElementById('f_opened_wrap');
+    var useByWrap = document.getElementById('f_use_by_wrap');
     var expWrap = document.getElementById('f_exp_wrap');
     if(qtyWrap) qtyWrap.classList.toggle('hidden', !consumable);
     if(lowWrap) lowWrap.classList.toggle('hidden', !consumable);
     if(openedWrap) openedWrap.classList.toggle('hidden', formCategory !== '화장품');
+    if(useByWrap) useByWrap.classList.toggle('hidden', formCategory !== '화장품');
     if(expWrap) expWrap.classList.toggle('hidden', !consumable);
     renderCharacterPicks();
   }
@@ -3501,6 +3575,7 @@
       fLow.value = String(typeof it.low === 'number' ? it.low : 1);
       fOpened.value = it.opened || '';
       if(fUseMonths) fUseMonths.value = String(USE_MONTHS.indexOf(Number(it.useMonths)) >= 0 ? it.useMonths : 12);
+      if(fUseBy) fUseBy.value = it.useBy || '';
       fExp.value = it.exp || '';
       fMemo.value = it.memo || '';
       formZone = it.zone || HOME_CAT_ZONE[formCategory] || 'desk';
@@ -3526,6 +3601,7 @@
       fLow.value = '1';
       fOpened.value = '';
       if(fUseMonths) fUseMonths.value = '12';
+      if(fUseBy) fUseBy.value = '';
       fExp.value = '';
       fMemo.value = '';
       formZone = HOME_CAT_ZONE[formCategory] || 'desk';
@@ -3584,6 +3660,7 @@
       photo: orig ? orig.photo || '' : '',
       opened: formCategory === '화장품' ? (fOpened.value || '') : (orig ? orig.opened || '' : ''),
       useMonths: formCategory === '화장품' ? (Number(fUseMonths && fUseMonths.value) || 12) : (orig ? Number(orig.useMonths) || 0 : 0),
+      useBy: formCategory === '화장품' ? ((fUseBy && fUseBy.value) || '') : (orig ? orig.useBy || '' : ''),
       qty: qty,
       unit: consumable ? fUnit.value : (orig ? orig.unit || '개' : '개'),
       low: low,
@@ -3741,6 +3818,7 @@
   var wSeries = document.getElementById('w_series');
   var wDupWarn = document.getElementById('wDupWarn');
   var wPrice = document.getElementById('w_price');
+  var wPriceHistory = document.getElementById('w_price_history');
   var wUrl = document.getElementById('w_url');
   var wReason = document.getElementById('w_reason');
   var wMemo = document.getElementById('w_memo');
@@ -3850,7 +3928,7 @@
       brand:(view.wcat === '인형·피규어' && view.wbrand !== '전체' && view.wbrand !== '기타') ? view.wbrand : '',
       detail:'', character:(view.wcat === '인형·피규어' && view.wchar !== '전체' && view.wchar !== '__none__') ? view.wchar : '',
       series:(view.wcat === '인형·피규어' && view.wseries && view.wseries !== '전체' && view.wseries !== '__none__') ? view.wseries.split('|').slice(1).join('|') : '',
-      interest:2, price:0, status:'찜',
+      interest:2, price:0, priceHistory:[], status:'찜',
       reason:'', memo:'', photo:'', url:'', createdAt:Date.now(), updatedAt:Date.now(), movedId:''
     };
     if(!it && prefill){
@@ -3870,6 +3948,16 @@
     if(wCharacter) wCharacter.value = wDraft.character || '';
     if(wSeries) wSeries.value = wDraft.series || '';
     wPrice.value = wDraft.price ? String(wDraft.price) : '';
+    if(wPriceHistory){
+      var ph = normalizePriceHistory(wDraft.priceHistory);
+      if(it && ph.length){
+        wPriceHistory.innerHTML = '<b>가격 변동 이력</b><br>' + ph.slice().reverse().map(priceChangeText).join('<br>');
+        wPriceHistory.classList.remove('hidden');
+      } else {
+        wPriceHistory.innerHTML = '';
+        wPriceHistory.classList.add('hidden');
+      }
+    }
     wUrl.value = wDraft.url;
     wReason.value = wDraft.reason;
     wMemo.value = wDraft.memo;
@@ -3916,6 +4004,7 @@
         it.detail = payload.detail;
         it.character = payload.character;
         it.series = payload.series;
+        recordPriceChange(it, payload.price);
         it.price = payload.price;
         it.url = payload.url;
         it.reason = payload.reason;
@@ -4224,7 +4313,7 @@
   var mVeil = document.getElementById('mVeil');
   var mItem = null;
   var mZone = 'desk';
-  var mQty = null, mUnit = null, mExp = null;
+  var mQty = null, mUnit = null, mExp = null, mOpened = null, mUseBy = null;
 
   (function fillMoveUnits(){
     var sel = document.getElementById('m_unit');
@@ -4232,6 +4321,8 @@
     mQty = document.getElementById('m_qty');
     mUnit = sel;
     mExp = document.getElementById('m_exp');
+    mOpened = document.getElementById('m_opened');
+    mUseBy = document.getElementById('m_use_by');
   })();
 
   function renderMoveZones(){
@@ -4257,6 +4348,10 @@
     mQty.value = '1';
     mUnit.value = '개';
     mExp.value = '';
+    if(mOpened) mOpened.value = '';
+    if(mUseBy) mUseBy.value = '';
+    var mOpenedWrap = document.getElementById('m_opened_wrap');
+    if(mOpenedWrap) mOpenedWrap.classList.toggle('hidden', wishToHomeCat(it) !== '화장품');
     setTxt('mSub', '「' + it.name + '」을(를) 구매 완료로 두고, 내 방에 재고로 등록해요.');
     renderMoveZones();
     mVeil.classList.add('show');
@@ -4279,7 +4374,8 @@
       photo: it.photo || '',
       place: '',
       disposition: '유지',
-      opened: '',
+      opened: wishToHomeCat(it) === '화장품' && mOpened ? (mOpened.value || '') : '',
+      useBy: wishToHomeCat(it) === '화장품' && mUseBy ? (mUseBy.value || '') : '',
       qty: qty,
       unit: UNITS.indexOf(mUnit.value) >= 0 ? mUnit.value : '개',
       low: 1,
@@ -4347,7 +4443,7 @@
     return {
       app: 'home-inventory',
       type: 'unified-backup',
-      version: 5,
+      version: 6,
       exported_at: new Date().toISOString(),
       items: items,
       home: { items: items },
@@ -4479,7 +4575,7 @@
     importBackupFile(f, 'unified');
   });
   document.getElementById('homeExport').addEventListener('click', function(){
-    var data = {app:'home-inventory', version:4, exported_at:new Date().toISOString(), items:items};
+    var data = {app:'home-inventory', version:5, exported_at:new Date().toISOString(), items:items};
     if(download('nae-bang-wish-' + stamp() + '.json', JSON.stringify(data, null, 2))){
       markBackup();
       toast('물건 JSON을 내보냈어요 (' + items.length + '개)');
@@ -4513,7 +4609,7 @@
         /* 이미 있는 물건은 종류를 덮어쓰고, 비어 있는 칸만 채워요. */
         var patch = {};
         if(i.subtype && i.subtype !== cur.subtype) patch.subtype = i.subtype;
-        ['place','memo','character'].forEach(function(f){
+        ['place','memo','character','opened','useBy','exp'].forEach(function(f){
           if(i[f] && !cur[f]) patch[f] = i[f];
         });
         if(Object.keys(patch).length) updates.push({cur: cur, patch: patch});
@@ -4552,7 +4648,7 @@
     importBackupFile(f, 'home');
   });
   document.getElementById('wExport').addEventListener('click', function(){
-    var data = {app:'갖고 싶은 것 보관함', version:3, exportedAt:new Date().toISOString(), budget:wishBudget, items:wish};
+    var data = {app:'갖고 싶은 것 보관함', version:4, exportedAt:new Date().toISOString(), budget:wishBudget, items:wish};
     if(download('wishlist-box-' + stamp() + '.json', JSON.stringify(data, null, 2))){
       markBackup();
       toast('위시 JSON을 내보냈어요 (' + wish.length + '개)');
@@ -4628,11 +4724,11 @@
       });
       if(!updates.length){ toast('바뀔 가격이 없어요' + (missing ? ' · 앱에 없는 ' + missing + '개는 그대로 뒀어요' : '')); return; }
       askConfirm('가격만 업데이트할까요?',
-        '기존 위시 ' + wish.length + '개는 그대로 두고, 같은 항목 ' + updates.length + '개의 가격만 바꿔요.'
+        '기존 위시 ' + wish.length + '개는 그대로 두고, 같은 항목 ' + updates.length + '개의 가격만 바꿔요. 바뀐 가격은 변동 이력에 남아요.'
         + (missing ? ' 앱에 없는 ' + missing + '개는 추가하지 않아요.' : ''),
         '업데이트', function(){
           download('nae-bang-wish-before-import-' + stamp() + '.json', JSON.stringify(unifiedBackupData(), null, 2));
-          updates.forEach(function(u){ u.cur.price = u.price; u.cur.updatedAt = Date.now(); saveWishItem(u.cur); });
+          updates.forEach(function(u){ recordPriceChange(u.cur, u.price); u.cur.price = u.price; u.cur.updatedAt = Date.now(); saveWishItem(u.cur); });
           render();
           toast('위시 ' + updates.length + '개 가격을 업데이트했어요');
         });

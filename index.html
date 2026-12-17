@@ -380,6 +380,9 @@
     background:transparent; border:1px solid var(--line);
   }
   .edit-btn:active{background:var(--paper-2);}
+.edit-btn.del-btn{color:var(--out); border-color:var(--out); background:var(--out-bg);}
+.mc-small-btn.mc-del-btn{color:var(--out); border-color:var(--out); background:var(--out-bg); padding:6px 10px; font-size:11.5px;}
+.cleanup-acts button.del-btn{color:var(--out); border-color:var(--out); background:var(--out-bg);}
   .bought{
     appearance:none; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700;
     padding:8px 12px; border-radius:11px; color:#fff;
@@ -2760,13 +2763,16 @@
     html +=     '</div>';
     if(view.htab === 'buy'){
       html += '<button class="bought" data-act="bought" type="button">샀어요 ✓</button>';
+      html += '<button class="edit-btn del-btn" data-act="del" type="button">삭제</button>';
     } else if(view.htab === 'cleanup'){
       html += '<div class="cleanup-acts">';
       if(dupN > 1) html += '<button class="merge" data-act="merge" type="button">👯 합치기</button>';
       html += '<button class="dispose" data-act="dispose" type="button">' + (it.disposition === '나눔·판매 예정' ? '🎁 나눔 완료' : '🗑️ 버렸어요') + '</button>';
-      html += '<button data-act="edit" type="button">정리하기</button></div>';
+      html += '<button data-act="edit" type="button">정리하기</button>';
+      html += '<button class="del-btn" data-act="del" type="button">삭제</button></div>';
     } else {
       html += '<button class="edit-btn" data-act="edit" type="button">' + (view.htab === 'cleanup' ? '정리하기' : '수정') + '</button>';
+      html += '<button class="edit-btn del-btn" data-act="del" type="button">삭제</button>';
     }
     html +=   '</div>';
     html += '</li>';
@@ -3241,6 +3247,11 @@
       });
     }
     else if(act === 'edit'){ openHomeForm(it); }
+    else if(act === 'del'){
+      askConfirm('물건을 지울까요?', '「' + it.name + '」을 목록에서 삭제해요. 삭제 직후에는 되돌릴 수 있어요.', '삭제', function(){
+        deleteHomeWithUndo(it);
+      });
+    }
   });
 
   document.getElementById('homeTabs').addEventListener('click', function(e){
@@ -4448,6 +4459,7 @@
       items: items,
       home: { items: items },
       wish: { items: wish, budget: wishBudget },
+      mcCustom: (typeof mcCustom !== 'undefined' ? mcCustom : []),
       settings: {
         theme: currentTheme,
         outfit: outfitMap,
@@ -4491,6 +4503,7 @@
         home: cleanHomeList(data.home && data.home.items),
         wish: cleanWishList(data.wish && data.wish.items),
         budget: Number(data.wish && data.wish.budget) || 0,
+        mcCustom: Array.isArray(data.mcCustom) ? data.mcCustom.filter(function(o){ return o && o.id && o.name; }) : null,
         settings: data.settings || null
       };
     }
@@ -4521,6 +4534,13 @@
         var bi = document.getElementById('wBudget');
         if(bi) bi.value = wishBudget ? String(wishBudget) : '';
       }
+    }
+    if(parsed.mcCustom && typeof MC_CUSTOM_PREFIX !== 'undefined'){
+      mcCustom.forEach(function(o){ lsDel(MC_CUSTOM_PREFIX + o.id); });
+      mcCustom = parsed.mcCustom;
+      mcCustom.forEach(function(o){ writeJSON(MC_CUSTOM_PREFIX + o.id, o); });
+      mcCombo = null;
+      if(mcAnchorId && !mcFind(mcAnchorId)) mcAnchorId = '';
     }
     if(parsed.settings){
       var s = parsed.settings;
@@ -5000,6 +5020,7 @@
   var MC_BASE = [];
 
   var mcCustom = [];
+  var MC_CUSTOM_PREFIX = 'share_homeinv_mc_custom_';
   var mcSaved = [];
   var mcSub = 'combo', mcMood = 'spring', mcAnchorId = '', mcSeason = '', mcSeasonTone = '';
   var mcCombo = null;       // {mood, anchorId, parts:[{role,label,item}], savedId}
@@ -5096,14 +5117,44 @@
   function mcAll(){
     var over = {}, out = [];
     mcCustom.forEach(function(i){ over[i.id] = i; });
-    MC_BASE.forEach(function(i){ out.push(mcNormalize(over[i.id] || i)); delete over[i.id]; });
-    mcCustom.forEach(function(i){ if(over[i.id]) out.push(mcNormalize(i)); });
+    MC_BASE.forEach(function(i){
+      if(!(over[i.id] && over[i.id].deleted)) out.push(mcNormalize(over[i.id] || i));
+      delete over[i.id];
+    });
+    mcCustom.forEach(function(i){ if(over[i.id] && !i.deleted) out.push(mcNormalize(i)); });
     return out;
   }
   function mcFind(id){
     var all = mcAll();
     for(var i=0;i<all.length;i++) if(all[i].id === id) return all[i];
     return null;
+  }
+  /* 목록에서 바로 삭제: 기본 제품도 지울 수 있게 삭제 기록(deleted)을 남기고, 되돌리면 원래대로 돌아와요. */
+  function deleteMcWithUndo(item){
+    if(!item) return;
+    var prev = null, at = -1;
+    mcCustom.forEach(function(x, xi){ if(x.id === item.id){ prev = x; at = xi; } });
+    var tomb = JSON.parse(JSON.stringify(item));
+    tomb.deleted = true;
+    writeJSON(MC_CUSTOM_PREFIX + tomb.id, tomb);
+    if(at >= 0) mcCustom[at] = tomb; else mcCustom.push(tomb);
+    if(mcAnchorId === item.id) mcAnchorId = '';
+    mcCombo = null;
+    renderMc();
+    toast('「' + item.name + '」을 화장대에서 지웠어요', '되돌리기', function(){
+      var now = -1;
+      mcCustom.forEach(function(x, xi){ if(x.id === item.id) now = xi; });
+      if(prev){
+        writeJSON(MC_CUSTOM_PREFIX + prev.id, prev);
+        if(now >= 0) mcCustom[now] = prev; else mcCustom.push(prev);
+      } else {
+        lsDel(MC_CUSTOM_PREFIX + item.id);
+        if(now >= 0) mcCustom.splice(now, 1);
+      }
+      mcCombo = null;
+      renderMc();
+      toast('되돌렸어요');
+    });
   }
   function mcMoodOf(id){
     for(var i=0;i<MC_MOODS.length;i++) if(MC_MOODS[i].id === id) return MC_MOODS[i];
@@ -5425,7 +5476,8 @@
               + '<span class="mc-row-main"><span class="mc-row-name">' + esc(i.name) + '</span>'
               + '<span class="mc-row-meta">' + esc(meta) + '</span></span>'
               + '<span class="mc-row-go">조합 짜기</span></button>'
-              + '<button class="mc-small-btn mc-edit-btn" data-mcedit="' + esc(i.id) + '" type="button">수정</button></div>';
+              + '<button class="mc-small-btn mc-edit-btn" data-mcedit="' + esc(i.id) + '" type="button">수정</button>'
+              + '<button class="mc-small-btn mc-del-btn" data-mcdelitem="' + esc(i.id) + '" type="button">삭제</button></div>';
           }).join('')
         + '</div>';
     });
@@ -5646,6 +5698,14 @@
       renderMcList();
     });
     document.getElementById('mcListBody').addEventListener('click', function(e){
+      var delItem = e.target.closest('[data-mcdelitem]');
+      if(delItem){
+        var target = mcFind(delItem.getAttribute('data-mcdelitem'));
+        if(target) askConfirm('화장대에서 지울까요?', '「' + target.name + '」을 화장대 목록에서 삭제해요. 삭제 직후에는 되돌릴 수 있어요.', '삭제', function(){
+          deleteMcWithUndo(target);
+        });
+        return;
+      }
       var ed = e.target.closest('[data-mcedit]');
       if(ed){ openMcEdit(ed.getAttribute('data-mcedit')); return; }
       var b = e.target.closest('[data-mcpick]');

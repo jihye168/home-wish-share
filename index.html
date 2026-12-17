@@ -1461,7 +1461,7 @@
   var BAG_BRANDS = ['잔스포츠'];
   var BAG_SUBTYPES = ['백팩','토트백','크로스백','숄더백','에코백','핸드백','메신저백','클러치','캐리어','기타'];
   /* 화장품 세부 종류: 가방 종류와 같은 subtype 필드를 재사용합니다. 직접 입력한 종류도 허용해요. */
-  var COSMETIC_SUBTYPES = ['하이라이터','블러셔','아이섀도','아이라이너','아이브로우','마스카라','애교살·펜슬','컨투어·쉐이딩','베이스','컨실러','파우더','프라이머','립글로스','립틴트','립밤','립스틱','스킨케어','기타'];
+  var COSMETIC_SUBTYPES = ['하이라이터','블러셔','아이섀도','아이라이너','아이브로우','마스카라','속눈썹','애교살·펜슬','컨투어·쉐이딩','베이스','컨실러','파우더','프라이머','립글로스','립틴트','립밤','립스틱','스킨케어','기타'];
   var BAG_PRESETS = ['초경량 기본형','장시간 외출','날씨 안 좋음','겨울','하루 종일','장시간 실속형','상시 휴대'];
   var CHARACTERS = {
     '산리오': ['헬로키티','쿠로미','시나모롤','마이멜로디','폼폼푸린','포차코'],
@@ -4524,7 +4524,7 @@
     ['블러셔 — 파우더','blush'], ['블러셔 — 크림','blush'],
     ['하이라이터','highlighter'],
     ['립글로스','lip'], ['립틴트','lip'], ['립밤','lip'], ['립세럼','lip'], ['립스틱','lipstick'], ['기타','other'],
-    ['아이라이너','liner'], ['마스카라','mascara'], ['애교살','aegyo'], ['립 라이너','overlip'], ['베이스 픽서','fixer'], ['아이 픽서','eyeFixer'],
+    ['아이라이너','liner'], ['마스카라','mascara'], ['속눈썹','mascara'], ['애교살','aegyo'], ['립 라이너','overlip'], ['베이스 픽서','fixer'], ['아이 픽서','eyeFixer'],
     ['컨투어·쉐이딩','baseContour'], ['아이브로우','brow'],
     ['파운데이션·쿠션','baseFoundation'], ['컨실러','baseConcealer'], ['베이스 메이크업','base'],
     ['토너','skincare'], ['에센스','skincare'], ['크림','skincare'], ['아이크림','skincare'],
@@ -4535,7 +4535,7 @@
   var MC_SKINCARE_CATS = ['토너','에센스','크림','아이크림','바디케어','연고','오일','미스트','선케어','립케어','핸드크림'];
   /* 스킨케어 하위 분류를 제외한 나머지는 전부 메이크업 상위 카테고리의 하위 분류 */
   var MC_MAKEUP_CATS = ['파운데이션·쿠션','베이스 메이크업','컨실러','컨투어·쉐이딩','프라이머','파우더',
-    '아이섀도 팔레트','싱글 섀도우','아이라이너','애교살','아이브로우','마스카라',
+    '아이섀도 팔레트','싱글 섀도우','아이라이너','애교살','아이브로우','마스카라','속눈썹',
     '블러셔 — 파우더','블러셔 — 크림','하이라이터',
     '립글로스','립틴트','립밤','립세럼','립스틱','립 라이너',
     '베이스 픽서','아이 픽서','메이크업 도구','기타'];
@@ -4551,7 +4551,7 @@
   var mcSaved = [];
   var mcSub = 'combo', mcMood = 'spring', mcAnchorId = '';
   var mcCombo = null;       // {mood, anchorId, parts:[{role,label,item}], savedId}
-  var mcListView = 'cat', mcListFilter = '전체', mcListQ = '';
+  var mcListView = 'cat', mcListFilter = '전체', mcListQ = '', mcListOpenGroup = '';
   var mcEditId = '';
 
   function mcLoadPrefixed(prefix){
@@ -4584,6 +4584,13 @@
      키워드로 못 가르는 제품은 애교살에 남겨 두고 수정 버튼으로 옮길 수 있게 한다. */
   function mcNormalize(i){
     var cat = String(i.cat || ''), name = String(i.name || '');
+    /* 속눈썹: 이름에 속눈썹이 들어간 제품은 속눈썹 카테고리로 자동 분류 (도구·스킨케어 제외) */
+    if(cat === '속눈썹' || (name.indexOf('속눈썹') >= 0 && name.indexOf('뷰러') < 0
+       && i.role !== 'tool' && i.role !== 'skincare' && cat !== '메이크업 도구'
+       && MC_SKINCARE_CATS.indexOf(cat) < 0)){
+      var outE = {}; for(var kE in i) outE[kE] = i[kE];
+      outE.cat = '속눈썹'; outE.role = 'mascara'; return outE;
+    }
     /* 스킨케어 하위 카테고리: 옛 '립밤·립 마스크'는 립케어로, 조합 추천에서는 제외 */
     if(cat === '립밤·립 마스크' || cat === '립케어' || MC_SKINCARE_CATS.indexOf(cat) >= 0){
       var outS = {}; for(var kS in i) outS[kS] = i[kS];
@@ -4681,7 +4688,7 @@
   function mcPartRoleOf(i){
     /* 마스카라·속눈썹: 카테고리 또는 이름으로 판별 (브로우 마스카라는 제외) */
     var mcCat = String(i.cat || ''), mcName = String(i.name || '');
-    if(i.role === 'mascara' || mcCat === '마스카라'
+    if(i.role === 'mascara' || mcCat === '마스카라' || mcCat === '속눈썹'
        || ((mcName.indexOf('마스카라') >= 0 || mcName.indexOf('속눈썹') >= 0)
            && mcName.indexOf('브로우') < 0 && mcCat.indexOf('아이브로우') < 0
            && i.role !== 'skincare' && i.role !== 'tool')) return 'mascara';
@@ -4851,6 +4858,7 @@
         if(all.some(function(i){ return mcGroupOf(i.cat) === g; })) groups.push(g);
       });
       all.forEach(function(i){ if(subCats.indexOf(i.cat) < 0) subCats.push(i.cat); });
+      if(subCats.indexOf('속눈썹') < 0) subCats.push('속눈썹');
       subCats.sort(function(a, b){ return mcSubOrder(a) - mcSubOrder(b); });
     } else {
       groups = MC_TONES.map(function(t){ return t.id; }).filter(function(id){
@@ -4865,18 +4873,26 @@
         return (f === '메이크업' || f === '스킨케어') ? mcGroupOf(i.cat) === f : i.cat === f;
       }).length;
     }
+    /* 상위 카테고리(메이크업/스킨케어)를 눌렀을 때만 그 하위 카테고리 칩을 펼쳐 보여준다.
+       전체 상태에서는 접혀 있고, 하위 카테고리를 고른 상태에서는 그 그룹이 펼쳐진 채 유지된다. */
+    if(mcListView === 'cat' && mcListFilter !== '전체'
+       && mcListFilter !== '메이크업' && mcListFilter !== '스킨케어'){
+      mcListOpenGroup = mcGroupOf(mcListFilter);
+    }
+    if(mcListView !== 'cat') mcListOpenGroup = '';
     var chips = '<button class="chip mc-chip' + (mcListFilter === '전체' ? ' on' : '') + '" data-mcfilter="전체" type="button">전체 <span class="n">' + all.length + '</span></button>';
     groups.forEach(function(g){
       var label = mcListView === 'cat' ? (g === '메이크업' ? '💄 메이크업' : '🧴 스킨케어') : mcTone(g).label;
+      if(mcListView === 'cat') label += (mcListOpenGroup === g ? ' ▾' : ' ▸');
       chips += '<button class="chip mc-chip' + (mcListFilter === g ? ' on' : '') + '" data-mcfilter="'
         + esc(g) + '" type="button">' + esc(label) + ' <span class="n">' + countFor(g) + '</span></button>';
+      if(mcListView === 'cat' && mcListOpenGroup === g){
+        subCats.filter(function(c){ return mcGroupOf(c) === g; }).forEach(function(c){
+          chips += '<button class="chip mc-chip' + (mcListFilter === c ? ' on' : '') + '" data-mcfilter="'
+            + esc(c) + '" type="button">' + esc(c) + ' <span class="n">' + countFor(c) + '</span></button>';
+        });
+      }
     });
-    if(mcListView === 'cat'){
-      subCats.forEach(function(c){
-        chips += '<button class="chip mc-chip' + (mcListFilter === c ? ' on' : '') + '" data-mcfilter="'
-          + esc(c) + '" type="button">' + esc(c) + ' <span class="n">' + countFor(c) + '</span></button>';
-      });
-    }
     document.getElementById('mcListChips').innerHTML = chips;
     var shown = groups.filter(function(g){
       if(mcListFilter === '전체' || mcListFilter === g) return true;
@@ -5097,12 +5113,24 @@
     document.getElementById('mcViewSel').addEventListener('change', function(){
       mcListView = this.value;
       mcListFilter = '전체';
+      mcListOpenGroup = '';
       renderMcList();
     });
     document.getElementById('mcListChips').addEventListener('click', function(e){
       var b = e.target.closest('[data-mcfilter]');
       if(!b) return;
-      mcListFilter = b.getAttribute('data-mcfilter');
+      var f = b.getAttribute('data-mcfilter');
+      if(mcListView === 'cat' && (f === '메이크업' || f === '스킨케어')){
+        /* 상위 카테고리를 누르면 하위 칩을 펼치고, 다시 누르면 접는다 */
+        mcListOpenGroup = (mcListOpenGroup === f && mcListFilter === f) ? '' : f;
+        mcListFilter = f;
+      } else if(f === '전체'){
+        mcListFilter = '전체';
+        mcListOpenGroup = '';
+      } else {
+        mcListFilter = f;
+        if(mcListView === 'cat') mcListOpenGroup = mcGroupOf(f);
+      }
       renderMcList();
     });
     document.getElementById('mcListBody').addEventListener('click', function(e){

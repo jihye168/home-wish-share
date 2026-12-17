@@ -4510,6 +4510,7 @@
     {role:'baseContour', label:'베이스 · 쉐이딩'},
     {role:'eye', label:'아이섀도우'},
     {role:'liner', label:'아이라이너'},
+    {role:'mascara', label:'마스카라 · 속눈썹'},
     {role:'aegyo', label:'애교살'},
     {role:'overlip', label:'립 라이너'},
     {role:'blush', label:'블러셔'},
@@ -4523,7 +4524,7 @@
     ['블러셔 — 파우더','blush'], ['블러셔 — 크림','blush'],
     ['하이라이터','highlighter'],
     ['립글로스','lip'], ['립틴트','lip'], ['립밤','lip'], ['립세럼','lip'], ['립스틱','lipstick'], ['기타','other'],
-    ['아이라이너','liner'], ['애교살','aegyo'], ['립 라이너','overlip'], ['베이스 픽서','fixer'], ['아이 픽서','eyeFixer'],
+    ['아이라이너','liner'], ['마스카라','mascara'], ['애교살','aegyo'], ['립 라이너','overlip'], ['베이스 픽서','fixer'], ['아이 픽서','eyeFixer'],
     ['컨투어·쉐이딩','baseContour'], ['아이브로우','brow'],
     ['파운데이션·쿠션','baseFoundation'], ['컨실러','baseConcealer'], ['베이스 메이크업','base'],
     ['토너','skincare'], ['에센스','skincare'], ['크림','skincare'], ['아이크림','skincare'],
@@ -4678,6 +4679,12 @@
     return null;
   }
   function mcPartRoleOf(i){
+    /* 마스카라·속눈썹: 카테고리 또는 이름으로 판별 (브로우 마스카라는 제외) */
+    var mcCat = String(i.cat || ''), mcName = String(i.name || '');
+    if(i.role === 'mascara' || mcCat === '마스카라'
+       || ((mcName.indexOf('마스카라') >= 0 || mcName.indexOf('속눈썹') >= 0)
+           && mcName.indexOf('브로우') < 0 && mcCat.indexOf('아이브로우') < 0
+           && i.role !== 'skincare' && i.role !== 'tool')) return 'mascara';
     if(i.role === 'aegyo' || i.role === 'overlip' || i.role === 'fixer'
        || i.role === 'lipstick' || i.role === 'other'
        || i.role === 'skincare' || i.role === 'tool') return i.role;
@@ -4733,6 +4740,8 @@
       return '뽀용한 발색으로 얼굴에 생기를 얹어 줘요.';
     if(part.role === 'liner')
       return '눈매를 또렷하게 정리해 주는 마무리예요.';
+    if(part.role === 'mascara')
+      return '속눈썹을 올려 눈매를 또렷하고 생기 있게 마무리해 줘요.';
     if(part.role === 'aegyo')
       return '애교살을 살려 눈밑 인상을 부드럽고 또렷하게 해 줘요.';
     if(part.role === 'overlip')
@@ -4810,7 +4819,9 @@
             + '<div class="mc-reason">' + esc(mcReason(p)) + '</div></div>';
         }).join('')
       + '</div>'
-      + (mcCombo.parts.length < 11 ? '<div class="mc-tip">제품이 부족한 파트는 비어 있어요. 베이스는 파운데이션/쿠션 + 컨실러 + 쉐이딩 3종이 필요해요. ＋ 화장품 추가로 채워보세요.</div>' : '')
+      + (mcCombo.parts.length && !mcCombo.parts.some(function(p){ return p.role === 'mascara'; })
+          ? '<div class="mc-empty">마스카라·속눈썹 제품이 없어요. 화장대에 마스카라를 추가하면 조합에 포함돼요.</div>' : '')
+      + (mcCombo.parts.length < 13 ? '<div class="mc-tip">제품이 부족한 파트는 비어 있어요. 베이스는 파운데이션/쿠션 + 컨실러 + 쉐이딩 3종이 필요해요. ＋ 화장품 추가로 채워보세요.</div>' : '')
       + '<div class="mc-tip">코멘트 · ' + esc(mcTip()) + '</div></div>';
     document.getElementById('mcComboCard').innerHTML = html;
     document.getElementById('mcSaveBtn').addEventListener('click', openMcSave);

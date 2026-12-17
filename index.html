@@ -1025,6 +1025,7 @@
         </div>
         <select id="mcViewSel" class="sortsel" aria-label="보기 방식">
           <option value="cat">품목별 보기</option>
+          <option value="brand">브랜드별 보기</option>
           <option value="tone">컬러별 보기</option>
         </select>
       </div>
@@ -1421,6 +1422,11 @@
     <div class="field">
       <label for="mcAddTone">컬러 계열</label>
       <select id="mcAddTone"></select>
+    </div>
+    <div class="field">
+      <label for="mcAddBrand">브랜드 (선택)</label>
+      <input type="text" id="mcAddBrand" maxlength="40" list="mcBrandList" placeholder="비워 두면 제품명 앞부분으로 분류해요" autocomplete="off">
+      <datalist id="mcBrandList"></datalist>
     </div>
     <div class="field">
       <label for="mcAddName">브랜드·제품명·호수</label>
@@ -5390,9 +5396,39 @@
       });
     });
   }
+  /* 브랜드별 보기: 직접 입력한 브랜드가 있으면 우선하고, 없으면 제품명 앞부분에서 추출한다.
+     두 단어 이상인 브랜드와 브랜드 없는 소모품만 예외로 둔다. */
+  var MC_BRAND_PREFIXES = [
+    ['로라 메르시에', '로라 메르시에'], ['바비 브라운', '바비 브라운'],
+    ['김정문 알로에', '김정문 알로에'], ['플레이101 바이 에뛰드', '플레이101'],
+    ['투에딧 바이 루나', '투에딧'], ['프릴루드 딘토', '딘토']
+  ];
+  var MC_NO_BRAND = ['메이크업 퍼프', '브러쉬', '면봉', '화장솜', '눈썹 가위', '에보니 펜슬'];
+  function mcBrandOf(i){
+    if(i && typeof i.brand === 'string' && i.brand.trim()){
+      var explicit = i.brand.trim().slice(0, 40);
+      return explicit === '전체' ? '기타' : explicit;
+    }
+    var name = String(i && i.name || '').trim().replace(/^\[[^\]]+\]\s*/, '');
+    if(!name || MC_NO_BRAND.indexOf(name) >= 0) return '기타';
+    for(var p = 0; p < MC_BRAND_PREFIXES.length; p++){
+      var prefix = MC_BRAND_PREFIXES[p][0];
+      if(name === prefix || name.indexOf(prefix + ' ') === 0) return MC_BRAND_PREFIXES[p][1];
+    }
+    var first = name.split(/\s+/)[0].replace(/^[#@]+/, '');
+    return first && first !== '전체' ? first : '기타';
+  }
+  function mcBrandNames(all){
+    var seen = {}, out = [];
+    (all || []).forEach(function(i){
+      var brand = mcBrandOf(i);
+      if(!seen[brand]){ seen[brand] = true; out.push(brand); }
+    });
+    return sortNamesKo(out);
+  }
   function mcMatchQ(it, q){
     if(!q) return true;
-    var hay = (it.name + ' ' + it.cat + ' ' + mcTone(it.tone).label).toLowerCase();
+    var hay = (mcBrandOf(it) + ' ' + it.name + ' ' + it.cat + ' ' + mcTone(it.tone).label).toLowerCase();
     return hay.indexOf(q.toLowerCase()) >= 0;
   }
   function renderMcList(){
@@ -5405,6 +5441,8 @@
       all.forEach(function(i){ if(subCats.indexOf(i.cat) < 0) subCats.push(i.cat); });
       if(subCats.indexOf('속눈썹') < 0) subCats.push('속눈썹');
       subCats.sort(function(a, b){ return mcSubOrder(a) - mcSubOrder(b); });
+    } else if(mcListView === 'brand'){
+      groups = mcBrandNames(all);
     } else {
       groups = MC_TONES.map(function(t){ return t.id; }).filter(function(id){
         return all.some(function(i){ return i.tone === id; });
@@ -5414,6 +5452,7 @@
     if(validFilters.indexOf(mcListFilter) < 0) mcListFilter = '전체';
     function countFor(f){
       return all.filter(function(i){
+        if(mcListView === 'brand') return mcBrandOf(i) === f;
         if(mcListView !== 'cat') return i.tone === f;
         return (f === '메이크업' || f === '스킨케어') ? mcGroupOf(i.cat) === f : i.cat === f;
       }).length;
@@ -5427,7 +5466,8 @@
     if(mcListView !== 'cat') mcListOpenGroup = '';
     var chips = '<button class="chip mc-chip' + (mcListFilter === '전체' ? ' on' : '') + '" data-mcfilter="전체" type="button">전체 <span class="n">' + all.length + '</span></button>';
     groups.forEach(function(g){
-      var label = mcListView === 'cat' ? (g === '메이크업' ? '💄 메이크업' : '🧴 스킨케어') : mcTone(g).label;
+      var label = mcListView === 'cat' ? (g === '메이크업' ? '💄 메이크업' : '🧴 스킨케어')
+        : (mcListView === 'brand' ? '🏷️ ' + g : mcTone(g).label);
       if(mcListView === 'cat') label += (mcListOpenGroup === g ? ' ▾' : ' ▸');
       chips += '<button class="chip mc-chip' + (mcListFilter === g ? ' on' : '') + '" data-mcfilter="'
         + esc(g) + '" type="button">' + esc(label) + ' <span class="n">' + countFor(g) + '</span></button>';
@@ -5446,16 +5486,23 @@
     var html = '', any = false;
     shown.forEach(function(g){
       var rows = all.filter(function(i){
-        var inGroup = mcListView === 'cat' ? mcGroupOf(i.cat) === g : i.tone === g;
+        var inGroup = mcListView === 'cat' ? mcGroupOf(i.cat) === g
+          : (mcListView === 'brand' ? mcBrandOf(i) === g : i.tone === g);
         var inFilter = mcListView !== 'cat' || mcListFilter === '전체' || mcListFilter === g || i.cat === mcListFilter;
         return inGroup && inFilter && mcMatchQ(i, mcListQ);
       });
       if(!rows.length) return;
       any = true;
-      var head = mcListView === 'cat' ? esc(g === '메이크업' ? '💄 메이크업' : '🧴 스킨케어') : mcSwatch(g) + esc(mcTone(g).label);
+      var head = mcListView === 'cat' ? esc(g === '메이크업' ? '💄 메이크업' : '🧴 스킨케어')
+        : (mcListView === 'brand' ? '🏷️ ' + esc(g) : mcSwatch(g) + esc(mcTone(g).label));
       var orderedRows = rows;
       if(mcListView === 'cat'){
         orderedRows = rows.slice().sort(function(a, b){ return mcSubOrder(a.cat) - mcSubOrder(b.cat); });
+      } else if(mcListView === 'brand'){
+        orderedRows = rows.slice().sort(function(a, b){
+          var byCat = mcSubOrder(a.cat) - mcSubOrder(b.cat);
+          return byCat || String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+        });
       }
       var lastSub = '';
       html += '<div class="mc-group"><div class="mc-group-head">' + head
@@ -5467,7 +5514,8 @@
               subHead = '<div class="mc-group-head" style="font-size:13px;opacity:.75;margin-top:10px;">└ ' + esc(i.cat)
                 + ' <span class="n">' + rows.filter(function(x){ return x.cat === i.cat; }).length + '개</span></div>';
             }
-            var meta = mcListView === 'cat' ? mcTone(i.tone).label : i.cat;
+            var meta = mcListView === 'cat' ? mcTone(i.tone).label
+              : (mcListView === 'brand' ? i.cat + ' · ' + mcTone(i.tone).label : i.cat);
             if(i.price) meta += ' · ' + Number(i.price).toLocaleString('ko-KR') + '원';
             if(i.memo) meta += ' · ' + i.memo;
             return subHead + '<div class="mc-row">'
@@ -5546,11 +5594,17 @@
     document.getElementById('mcAddTone').innerHTML = MC_TONES.map(function(t){
       return '<option value="' + t.id + '">' + esc(t.label) + '</option>';
     }).join('');
+    document.getElementById('mcBrandList').innerHTML = mcBrandNames(mcAll())
+      .filter(function(b){ return b !== '기타'; })
+      .map(function(b){ return '<option value="' + esc(b) + '"></option>'; }).join('');
     if(item){
       document.getElementById('mcAddCat').value = item.cat;
       document.getElementById('mcAddTone').value = item.tone || 'pink';
+      var itemBrand = mcBrandOf(item);
+      document.getElementById('mcAddBrand').value = itemBrand === '기타' ? '' : itemBrand;
       document.getElementById('mcAddName').value = item.name;
     } else {
+      document.getElementById('mcAddBrand').value = '';
       document.getElementById('mcAddName').value = '';
     }
     document.getElementById('mcAddErr').classList.remove('show');
@@ -5767,6 +5821,8 @@
     });
     document.getElementById('mcAddOk').addEventListener('click', function(){
       var name = document.getElementById('mcAddName').value.trim();
+      var brand = document.getElementById('mcAddBrand').value.trim().slice(0, 40);
+      if(brand === '전체') brand = '';
       if(!name){ document.getElementById('mcAddErr').classList.add('show'); return; }
       var cat = document.getElementById('mcAddCat').value;
       var tone = document.getElementById('mcAddTone').value;
@@ -5782,6 +5838,7 @@
         tone: tone,
         temp: (tone === 'peach' || tone === 'yellow') ? 'warm' : (tone === 'cool' ? 'cool' : 'neutral'),
         finish: prev && prev.finish ? prev.finish : 'satin',
+        brand: brand,
         name: name
       };
       if(prev && prev.price) rec.price = prev.price;
@@ -6209,7 +6266,11 @@ input,select,textarea{box-shadow:none!important}
     var mcRow=makeRow(mcChips);
     var mcCat=fold([mcChips],mcRow);
     if(mcCat){
-      watch(mcCat.body,function(){ setBtn(mcCat.btn,'카테고리 · '+chipLabel(mcChips),0); });
+      watch(mcCat.body,function(){
+        var sel=el('mcViewSel'), mode=sel?sel.value:'cat';
+        var prefix=mode==='brand'?'브랜드 · ':(mode==='tone'?'컬러 · ':'카테고리 · ');
+        setBtn(mcCat.btn,prefix+chipLabel(mcChips),0);
+      });
       mcChips.addEventListener('click',function(e){
         var chip=e.target.closest?e.target.closest('[data-mcfilter]'):null;
         if(!chip) return;

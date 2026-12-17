@@ -279,6 +279,12 @@
   }
   .chip .n{opacity:.66; font-size:11px; margin-left:3px;}
   .chip.on{background:var(--ink); border-color:var(--ink); color:var(--paper); font-weight:600;}
+  .char-groups{padding:2px 2px 8px;}
+  .char-brand{margin:2px 0 6px;}
+  .char-brand-head{display:inline-flex; align-items:center; gap:4px; appearance:none; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700; padding:6px 11px; border-radius:99px; background:var(--paper-2); border:1px solid var(--line); color:var(--ink-soft);}
+  .char-brand-head.on{background:var(--coral-soft); border-color:var(--coral); color:var(--coral-deep);}
+  .char-brand-head .n{opacity:.66; font-size:11px;}
+  .char-brand-chips{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px 2px;}
 
   /* ---------- filter note ---------- */
   .filter-note{
@@ -411,10 +417,10 @@
   .bar{margin-top:9px; height:9px; border-radius:99px; background:var(--paper-2); overflow:hidden;}
   .bar > i{
     display:block; height:100%; width:0%; border-radius:99px;
-    background:linear-gradient(90deg, var(--coral-soft), var(--coral));
+    background:var(--coral);
     transition:width .35s ease;
   }
-  .bar.over > i{background:linear-gradient(90deg,#F0A57E,var(--out));}
+  .bar.over > i{background:var(--out);}
   .wallet-foot{
     display:flex; justify-content:space-between; align-items:center; gap:8px;
     margin-top:8px; font-size:11.5px; color:var(--ink-soft); flex-wrap:wrap;
@@ -441,7 +447,7 @@
   .linkadd .searchbox{padding:8px 12px;}
   .linkadd-btn{
     flex:none; min-height:34px; padding:8px 12px; border-radius:999px;
-    border:1px solid var(--coral-deep); background:linear-gradient(180deg,#F09173,var(--coral-deep));
+    border:1px solid var(--coral-deep); background:var(--coral-deep);
     color:#fff; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; box-shadow:var(--shadow);
   }
   .linkadd-btn:disabled{opacity:.55; cursor:default;}
@@ -565,7 +571,7 @@
     position:fixed; left:50%; transform:translateX(-50%); bottom:calc(16px + var(--safe));
     z-index:30; appearance:none; cursor:pointer; font:inherit; font-size:14.5px; font-weight:700;
     padding:13px 22px; border-radius:99px; color:#fff; border:0;
-    background:linear-gradient(180deg, #F09173, var(--coral-deep));
+    background:var(--coral-deep);
     box-shadow:0 8px 20px -6px rgba(206,102,64,.55), 0 2px 0 rgba(0,0,0,.06);
     display:flex; align-items:center; gap:7px;
   }
@@ -579,6 +585,7 @@
     display:none; align-items:flex-end; justify-content:center;
   }
   .veil.show{display:flex;}
+  #confirmVeil{z-index:50;}
   .sheet{
     width:100%; max-width:520px; max-height:88vh; overflow-y:auto;
     background:var(--paper); border-radius:24px 24px 0 0;
@@ -637,7 +644,7 @@
     padding:14px; border-radius:14px; border:1px solid var(--line);
     background:var(--card); color:var(--ink);
   }
-  .btn.primary{background:linear-gradient(180deg,#F09173,var(--coral-deep)); border-color:var(--coral-deep); color:#fff;}
+  .btn.primary{background:var(--coral-deep); border-color:var(--coral-deep); color:#fff;}
   .btn.danger{background:var(--out-bg); border-color:var(--out); color:var(--out);}
   .btn:active{transform:scale(.985);}
   .sheet .sub{font-size:13px; color:var(--ink-soft); margin:0 0 14px; line-height:1.55; word-break:keep-all;}
@@ -780,7 +787,7 @@
   .mc-desc{font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin:0; word-break:keep-all;}
   .mc-save-btn{flex:none; margin-left:auto; appearance:none; cursor:pointer; font:inherit;
     font-size:13px; font-weight:800; color:#fff; border:0; border-radius:99px; padding:9px 14px;
-    background:linear-gradient(180deg,#F09173,var(--coral-deep));}
+    background:var(--coral-deep);}
   .mc-save-btn.saved{background:var(--coral-soft); color:var(--coral-deep); border:1px solid var(--coral);}
   .mc-parts{display:grid; grid-template-columns:1fr; gap:8px; margin-top:11px;}
   @media (min-width:680px){ .mc-parts{grid-template-columns:1fr 1fr;} }
@@ -818,7 +825,7 @@
   .mc-saved-line{font-size:12.5px; color:var(--ink-soft); word-break:keep-all;}
   .mc-saved-line b{color:var(--coral-deep); font-weight:700;}
   .mc-yt-link{display:inline-block; text-decoration:none; font-size:12.5px; font-weight:800;
-    color:#fff; background:linear-gradient(180deg,#F09173,var(--coral-deep)); border-radius:14px; padding:7px 12px;}
+    color:#fff; background:var(--coral-deep); border-radius:14px; padding:7px 12px;}
   .mc-yt-memo{font-size:12.5px; color:var(--ink-soft); margin:5px 0 0; word-break:keep-all;}
   .mc-anchor-list{max-height:52vh; overflow-y:auto; margin-top:10px;}
 </style>
@@ -1437,6 +1444,9 @@
       <button class="btn" id="mcAddCancel" type="button">취소</button>
       <button class="btn primary" id="mcAddOk" type="button">화장대에 넣기</button>
     </div>
+    <div class="actions hidden" id="mcAddDeleteRow">
+      <button class="btn danger" id="mcAddDelete" type="button">이 화장품 삭제</button>
+    </div>
   </div>
 </div>
 
@@ -1603,6 +1613,52 @@
   }
   function sortFigureChars(brand, counts){
     return sortNamesKo(Object.keys(counts));
+  }
+  /* 캐릭터 브랜드별 묶기(접기): 브랜드 소제목을 누를 때만 그 브랜드 캐릭터가 펼쳐져요.
+     openCharBrand*가 null이면 아직 안 눌렀다는 뜻이라, 선택된 브랜드만 펼쳐 둡니다. */
+  var openCharBrandHome = null, openCharBrandWish = null;
+  function figureCharGroups(list, catField){
+    var groups = {}, total = 0;
+    list.forEach(function(it){
+      var cat = it[catField];
+      if(cat !== '인형·피규어') return;
+      var brand = figureBrandKeyOf(it, cat);
+      if(!groups[brand]) groups[brand] = {total:0, none:0, counts:{}};
+      groups[brand].total++;
+      total++;
+      var cs = charactersOf(it, cat);
+      if(!cs.length) groups[brand].none++;
+      cs.forEach(function(c){ groups[brand].counts[c] = (groups[brand].counts[c] || 0) + 1; });
+    });
+    return {brands:sortNamesKo(Object.keys(groups)), groups:groups, total:total};
+  }
+  function figureCharGroupsHtml(data, selectedChar, selectedBrand, openBrand, attr){
+    var html = '<div class="chips compact"><button class="chip' + (selectedChar === '전체' ? ' on' : '')
+      + '" ' + attr + '="전체" type="button">전체 캐릭터 <span class="n">' + data.total + '</span></button></div>';
+    data.brands.forEach(function(brand){
+      var g = data.groups[brand];
+      var open = openBrand === brand;
+      html += '<div class="char-brand"><button class="char-brand-head' + (selectedBrand === brand ? ' on' : '')
+        + '" data-char-brand-head="' + esc(brand) + '" aria-expanded="' + (open ? 'true' : 'false') + '" type="button">🏷️ '
+        + esc(brand) + (open ? ' ▾' : ' ▸') + ' <span class="n">' + g.total + '</span></button>';
+      if(open){
+        html += '<div class="char-brand-chips">';
+        sortNamesKo(Object.keys(g.counts)).forEach(function(c){
+          var on = selectedChar === c && (selectedBrand === '전체' || selectedBrand === brand);
+          html += '<button class="chip' + (on ? ' on' : '') + '" ' + attr + '="' + esc(c)
+            + '" data-char-brand="' + esc(brand) + '" type="button">🧸 '
+            + esc(c) + ' <span class="n">' + g.counts[c] + '</span></button>';
+        });
+        if(g.none){
+          var noneOn = selectedChar === '__none__' && selectedBrand === brand;
+          html += '<button class="chip' + (noneOn ? ' on' : '') + '" ' + attr + '="__none__"'
+            + ' data-char-brand="' + esc(brand) + '" type="button">캐릭터 없음 <span class="n">' + g.none + '</span></button>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    return html;
   }
   /* 시리즈 칩·그룹 소제목 정렬: 브랜드 가나다순 먼저, 같은 브랜드 안에서는 시리즈 가나다순. */
   function compareSeriesKeysKo(a, b){
@@ -2550,35 +2606,37 @@
     });
     elHomeBrands.innerHTML = brandHtml;
 
-    /* 인형·피규어에서는 브랜드를 눌러야 그 브랜드 캐릭터가 펼쳐져요. */
-    var charCounts = {}, charNone = 0, charTotal = 0;
+    /* 인형·피규어 캐릭터: 브랜드별로 묶고, 브랜드 소제목을 누를 때만 펼쳐요. */
+    var charCounts = {}, charNone = 0, charTotal = 0, charGroups = null;
     if(figureMode){
-      if(view.hbrand !== '전체'){
-        items.forEach(function(i){
-          if(i.category !== '인형·피규어' || !matchesFigureBrand(i, view.hbrand, i.category)) return;
-          charTotal++;
-          var cs = charactersOf(i, i.category);
-          if(!cs.length) charNone++;
-          cs.forEach(function(c){ charCounts[c] = (charCounts[c] || 0) + 1; });
-        });
-      }
+      charGroups = figureCharGroups(items, 'category');
+      charTotal = charGroups.total;
+      charGroups.brands.forEach(function(b){
+        var g = charGroups.groups[b];
+        charNone += g.none;
+        Object.keys(g.counts).forEach(function(c){ charCounts[c] = (charCounts[c] || 0) + g.counts[c]; });
+      });
     } else {
       items.forEach(function(i){ if(i.character) charCounts[i.character] = (charCounts[i.character] || 0) + 1; });
       charTotal = Object.keys(charCounts).reduce(function(sum,c){ return sum + charCounts[c]; }, 0);
     }
     if(figureMode && view.hchar !== '전체' && view.hchar !== '__none__' && !charCounts[view.hchar]) view.hchar = '전체';
     if(figureMode && view.hchar === '__none__' && !charNone) view.hchar = '전체';
-    var chars = figureMode ? sortFigureChars(view.hbrand, charCounts)
-      : sortNamesKo(Object.keys(charCounts));
-    var showChars = figureMode ? (view.hbrand !== '전체' && (chars.length > 0 || charNone > 0)) : chars.length > 0;
+    var chars = sortNamesKo(Object.keys(charCounts));
+    var showChars = figureMode ? charGroups.brands.length > 0 : chars.length > 0;
     if(elHomeCharWrap) elHomeCharWrap.classList.toggle('hidden', !showChars);
-    var charHtml = '<button class="chip' + (view.hchar === '전체' ? ' on' : '') + '" data-hchar="전체" type="button">전체 캐릭터 <span class="n">' + charTotal + '</span></button>';
-    chars.forEach(function(c){
-      charHtml += '<button class="chip' + (view.hchar === c ? ' on' : '') + '" data-hchar="' + esc(c) + '" type="button">🧸 '
-        + esc(c) + ' <span class="n">' + charCounts[c] + '</span></button>';
-    });
-    if(figureMode && charNone){
-      charHtml += '<button class="chip' + (view.hchar === '__none__' ? ' on' : '') + '" data-hchar="__none__" type="button">캐릭터 없음 <span class="n">' + charNone + '</span></button>';
+    if(elHomeChars) elHomeChars.className = figureMode ? 'char-groups' : 'chips compact';
+    var charHtml;
+    if(figureMode){
+      var openHomeBrand = openCharBrandHome === null
+        ? (view.hbrand !== '전체' ? view.hbrand : '') : openCharBrandHome;
+      charHtml = figureCharGroupsHtml(charGroups, view.hchar, view.hbrand, openHomeBrand, 'data-hchar');
+    } else {
+      charHtml = '<button class="chip' + (view.hchar === '전체' ? ' on' : '') + '" data-hchar="전체" type="button">전체 캐릭터 <span class="n">' + charTotal + '</span></button>';
+      chars.forEach(function(c){
+        charHtml += '<button class="chip' + (view.hchar === c ? ' on' : '') + '" data-hchar="' + esc(c) + '" type="button">🧸 '
+          + esc(c) + ' <span class="n">' + charCounts[c] + '</span></button>';
+      });
     }
     if(elHomeChars) elHomeChars.innerHTML = charHtml;
     var showSeries = view.hcat === '인형·피규어';
@@ -3002,30 +3060,23 @@
     });
     if(elWishBrands) elWishBrands.innerHTML = brandHtml;
 
-    var charCounts = {}, charNone = 0, charTotal = 0;
-    if(view.wbrand !== '전체'){
-      wish.forEach(function(it){
-        if(it.cat !== '인형·피규어' || !matchesFigureBrand(it, view.wbrand, it.cat)) return;
-        charTotal++;
-        var cs = charactersOf(it, it.cat);
-        if(!cs.length) charNone++;
-        cs.forEach(function(c){ charCounts[c] = (charCounts[c] || 0) + 1; });
-      });
-    }
+    /* 캐릭터는 브랜드별로 묶고, 브랜드 소제목을 누를 때만 펼쳐요. */
+    var charGroups = figureCharGroups(wish, 'cat');
+    var charCounts = {}, charNone = 0;
+    charGroups.brands.forEach(function(b){
+      var g = charGroups.groups[b];
+      charNone += g.none;
+      Object.keys(g.counts).forEach(function(c){ charCounts[c] = (charCounts[c] || 0) + g.counts[c]; });
+    });
     if(view.wchar !== '전체' && view.wchar !== '__none__' && !charCounts[view.wchar]) view.wchar = '전체';
     if(view.wchar === '__none__' && !charNone) view.wchar = '전체';
-    var chars = sortFigureChars(view.wbrand, charCounts);
-    var showChars = view.wbrand !== '전체' && (chars.length > 0 || charNone > 0);
+    var showChars = charGroups.brands.length > 0;
     if(elWishCharWrap) elWishCharWrap.classList.toggle('hidden', !showChars);
-    var charHtml = '<button class="chip' + (view.wchar === '전체' ? ' on' : '') + '" data-wchar="전체" type="button">전체 캐릭터 <span class="n">' + charTotal + '</span></button>';
-    chars.forEach(function(c){
-      charHtml += '<button class="chip' + (view.wchar === c ? ' on' : '') + '" data-wchar="' + esc(c) + '" type="button">🧸 '
-        + esc(c) + ' <span class="n">' + charCounts[c] + '</span></button>';
-    });
-    if(charNone){
-      charHtml += '<button class="chip' + (view.wchar === '__none__' ? ' on' : '') + '" data-wchar="__none__" type="button">캐릭터 없음 <span class="n">' + charNone + '</span></button>';
-    }
-    if(elWishChars) elWishChars.innerHTML = charHtml;
+    if(elWishChars) elWishChars.className = 'char-groups';
+    var openWishBrand = openCharBrandWish === null
+      ? (view.wbrand !== '전체' ? view.wbrand : '') : openCharBrandWish;
+    if(elWishChars) elWishChars.innerHTML =
+      figureCharGroupsHtml(charGroups, view.wchar, view.wbrand, openWishBrand, 'data-wchar');
   }
   function renderWishSeries(){
     var show = view.wcat === '인형·피규어';
@@ -3286,9 +3337,22 @@
     render();
   });
   if(elHomeChars) elHomeChars.addEventListener('click', function(e){
+    var head = e.target.closest('[data-char-brand-head]');
+    if(head){
+      var hb = head.getAttribute('data-char-brand-head');
+      var curOpen = openCharBrandHome === null ? (view.hbrand !== '전체' ? view.hbrand : '') : openCharBrandHome;
+      openCharBrandHome = curOpen === hb ? '' : hb;
+      render();
+      return;
+    }
     var b = e.target.closest('.chip');
     if(!b) return;
     view.hchar = b.getAttribute('data-hchar');
+    var cb = b.getAttribute('data-char-brand');
+    if(cb){
+      openCharBrandHome = cb;
+      if(view.hchar === '__none__' || (view.hbrand !== '전체' && view.hbrand !== cb)) view.hbrand = cb;
+    }
     saveView();
     render();
   });
@@ -3300,9 +3364,11 @@
     if(view.hcat === '인형·피규어' && (picked === '전체' || picked === view.hbrand)){
       view.hbrand = '전체';
       view.hchar = '전체';
+      openCharBrandHome = '';
     } else {
       view.hbrand = picked;
       view.hchar = '전체';
+      if(view.hcat === '인형·피규어') openCharBrandHome = picked;
     }
     saveView();
     render();
@@ -3748,17 +3814,32 @@
     if(picked === '전체' || picked === view.wbrand){
       view.wbrand = '전체';
       view.wchar = '전체';
+      openCharBrandWish = '';
     } else {
       view.wbrand = picked;
       view.wchar = '전체';
+      openCharBrandWish = picked;
     }
     saveView();
     render();
   });
   if(elWishChars) elWishChars.addEventListener('click', function(e){
+    var head = e.target.closest('[data-char-brand-head]');
+    if(head){
+      var hb = head.getAttribute('data-char-brand-head');
+      var curOpen = openCharBrandWish === null ? (view.wbrand !== '전체' ? view.wbrand : '') : openCharBrandWish;
+      openCharBrandWish = curOpen === hb ? '' : hb;
+      render();
+      return;
+    }
     var b = e.target.closest('.chip');
     if(!b) return;
     view.wchar = b.getAttribute('data-wchar');
+    var cb = b.getAttribute('data-char-brand');
+    if(cb){
+      openCharBrandWish = cb;
+      if(view.wchar === '__none__' || (view.wbrand !== '전체' && view.wbrand !== cb)) view.wbrand = cb;
+    }
     saveView();
     render();
   });
@@ -5614,6 +5695,7 @@
     mcFillAddForm(null);
     document.getElementById('mcAddTitle').textContent = '새 화장품 추가';
     document.getElementById('mcAddOk').textContent = '화장대에 넣기';
+    document.getElementById('mcAddDeleteRow').classList.add('hidden');
     document.getElementById('mcAddVeil').classList.add('show');
   }
   function openMcEdit(id){
@@ -5623,6 +5705,7 @@
     mcFillAddForm(item);
     document.getElementById('mcAddTitle').textContent = '화장품 수정';
     document.getElementById('mcAddOk').textContent = '수정 저장';
+    document.getElementById('mcAddDeleteRow').classList.remove('hidden');
     document.getElementById('mcAddVeil').classList.add('show');
   }
 
@@ -5815,6 +5898,16 @@
     });
     document.getElementById('mcAddCancel').addEventListener('click', function(){
       document.getElementById('mcAddVeil').classList.remove('show');
+    });
+    document.getElementById('mcAddDelete').addEventListener('click', function(){
+      if(!mcEditId) return;
+      var target = mcFind(mcEditId);
+      if(!target) return;
+      askConfirm('화장대에서 지울까요?', '「' + target.name + '」을 화장대 목록에서 삭제해요. 삭제 직후에는 되돌릴 수 있어요.', '삭제', function(){
+        document.getElementById('mcAddVeil').classList.remove('show');
+        mcEditId = '';
+        deleteMcWithUndo(target);
+      });
     });
     document.getElementById('mcAddVeil').addEventListener('click', function(e){
       if(e.target === this) this.classList.remove('show');
@@ -6316,6 +6409,55 @@ input,select,textarea{box-shadow:none!important}
     var mcTimer=null;
     new MutationObserver(function(){ clearTimeout(mcTimer); mcTimer=setTimeout(mcRows,60); })
       .observe(mcBody,{childList:true,subtree:true});
+  }
+})();
+</script>
+
+<style id="clean-ui-v4">
+/* clean-ui-v4: 상단 축소, 원형 추가 버튼, 카드·숫자 무게 낮추기, 안 쓰는 버튼은 설정으로 */
+.hero{padding:10px 12px!important;gap:10px!important;background:var(--card)!important;box-shadow:none!important}
+.mascot{width:56px!important;height:56px!important;border-radius:16px!important;filter:none!important}
+.hero .eyebrow{display:none!important}
+.hero h1{font-size:18px!important;margin:0 0 4px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .bubble{font-size:11.5px!important;padding:4px 8px!important;border-radius:9px!important}
+.fab{left:auto!important;right:16px!important;transform:none!important;width:56px!important;height:56px!important;padding:0!important;border-radius:50%!important;font-size:26px!important;line-height:1!important;justify-content:center!important;bottom:calc(72px + var(--safe))!important;box-shadow:0 4px 14px rgba(60,45,30,.18)!important}
+.fab:active{transform:scale(.94)!important}
+body:not(:has(#appsHomeBtn)) .fab{bottom:calc(18px + var(--safe))!important}
+.item,.wcard,.mc-card,.wallet,.mode-btn,.stat{border-color:color-mix(in srgb,var(--line) 55%,transparent)!important;box-shadow:0 1px 2px rgba(60,45,30,.03)!important}
+ul.list{gap:14px!important}
+.wlist{gap:14px!important}
+.item,.wcard{padding:15px!important}
+.chip .n,.htab .num,.mode-txt small,.char-brand-head .n{font-size:10px!important;opacity:.55!important;font-weight:500!important}
+.price{font-size:12.5px!important;font-weight:600!important;color:var(--ink-soft)!important}
+.wallet-amount{font-size:22px!important;color:var(--ink-soft)!important}
+.stat b{font-size:15px!important;opacity:.75}
+.mc-row-meta,.price-hist{opacity:.75}
+.htabs,.wstatus{opacity:.92}
+#compactToggle{display:none}
+#settingsVeil #compactToggle{display:inline-flex;margin-top:12px}
+</style>
+<script id="clean-ui-v4-js">
+(function(){
+  /* 추가 버튼은 동그란 + 버튼 하나로: 라벨은 aria-label로만 남겨요. */
+  var fab=document.getElementById('fab'), label=document.getElementById('fabLabel');
+  function fixFab(){
+    if(!fab||!label) return;
+    var t=(label.textContent||'').trim();
+    if(t&&t!=='＋'){ fab.setAttribute('aria-label',t.replace(/^＋\s*/,'')); label.textContent='＋'; }
+  }
+  fixFab();
+  if(label) new MutationObserver(fixFab).observe(label,{childList:true,characterData:true,subtree:true});
+  /* 안 쓰는 접기 버튼은 설정 안으로 옮겨요(동작은 그대로). */
+  var compact=document.getElementById('compactToggle');
+  var sheet=document.querySelector('#settingsVeil .sheet');
+  if(compact&&sheet){
+    compact.textContent=(compact.getAttribute('aria-pressed')==='true'?'상단 펼치기':'상단 접기');
+    sheet.appendChild(compact);
+    compact.addEventListener('click',function(){
+      setTimeout(function(){
+        compact.textContent=(compact.getAttribute('aria-pressed')==='true'?'상단 펼치기':'상단 접기');
+      },0);
+    });
   }
 })();
 </script>

@@ -6030,23 +6030,40 @@ input,select,textarea{box-shadow:none!important}
 </style>
 <script id="clean-ui-v1-js">
 (function(){
-  function strip(btn){
-    if(!btn||btn.dataset.cleanUi)return;
+  /* 버튼 이모지는 화면이 그려지기 전(옵저버 마이크로태스크)에 동기적으로 제거해
+     잠깐 보였다 사라지는 깜빡임이 없게 해요. 옷장/설정/캐릭터 버튼은 유지. */
+  function strip(btn,force){
+    if(!btn||(!force&&btn.dataset.cleanUi))return;
     var t=(btn.textContent||'').trim();
     if(t.length<=3||/옷장|설정/.test(t)||btn.hasAttribute('data-theme-pick')||btn.hasAttribute('data-char')){btn.dataset.cleanUi='1';return;}
     var walker=document.createTreeWalker(btn,NodeFilter.SHOW_TEXT),node;
     while(node=walker.nextNode()){
       if(node.nodeValue.trim()){
-        node.nodeValue=node.nodeValue.replace(/^\s*[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u,'');
+        var v=node.nodeValue.replace(/^\s*[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u,'');
+        if(v!==node.nodeValue)node.nodeValue=v;
         break;
       }
     }
     btn.dataset.cleanUi='1';
   }
-  function run(){document.querySelectorAll('button').forEach(strip);}
-  run();
-  var timer=null;
-  new MutationObserver(function(){clearTimeout(timer);timer=setTimeout(run,120);}).observe(document.body,{childList:true,subtree:true});
+  function scan(root){
+    if(!root||root.nodeType!==1)return;
+    if(root.tagName==='BUTTON')strip(root);
+    if(root.querySelectorAll)root.querySelectorAll('button').forEach(function(b){strip(b);});
+  }
+  scan(document.body);
+  new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var m=muts[i];
+      if(m.type==='characterData'){
+        var p=m.target.parentElement;
+        var btn=p&&p.closest?p.closest('button'):null;
+        if(btn)strip(btn,true);
+      }else{
+        for(var j=0;j<m.addedNodes.length;j++)scan(m.addedNodes[j]);
+      }
+    }
+  }).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 

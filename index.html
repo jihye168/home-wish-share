@@ -993,6 +993,8 @@
     <div id="mcComboView">
       <div class="filter-label">퍼스널컬러</div>
       <div class="chips" id="mcSeasons" role="group" aria-label="퍼스널컬러 계절 선택"></div>
+      <div class="filter-label hidden" id="mcSeasonToneLabel">세부톤</div>
+      <div class="chips hidden" id="mcSeasonTones" role="group" aria-label="퍼스널컬러 세부톤 선택"></div>
       <p class="mc-season-desc" id="mcSeasonDesc"></p>
       <div class="chips" id="mcMoods"></div>
       <div class="mc-anchor">
@@ -4751,26 +4753,66 @@
      tones:['pink','peach','red','brown','pearl','yellow','cool','none'],
      temps:['warm','cool','neutral']}
   ];
-  /* 퍼스널컬러 4계절 (공유앱 전용): 색상 계열(tone)과 웜/쿨(temp), 이름 속 명도·채도 키워드로 점수를 매겨
+  /* 퍼스널컬러 4계절·8세부톤 (공유앱 전용): 색상 계열(tone)과 웜/쿨(temp), 이름 속 명도·채도 키워드로 점수를 매겨
      계절에 맞는 제품을 우선 추천한다. */
   var MC_SEASONS = [
     {id:'springWarm', label:'🌸 봄 웜', name:'봄 웜',
      desc:'봄 웜 · 밝고 따뜻한 코랄·피치·살구빛이 잘 어울려요.',
+     subtypes:[
+       {id:'light', name:'라이트', desc:'봄 웜 라이트 · 피치·살구·밝은 코랄처럼 밝고 연한 따뜻한 색이 잘 어울려요.',
+        tones:['peach','yellow','pink'],
+        good:['피치','살구','라이트','밝','연','맑','애프리콧','베이비','파스텔','peach','apricot','light'],
+        bad:['딥','다크','버건디','브릭','뮤트','그레이','회','선명','비비드','deep','dark']},
+       {id:'bright', name:'브라이트', desc:'봄 웜 브라이트 · 선명한 코랄·오렌지 레드처럼 쨍하고 생기 있는 따뜻한 색이 잘 어울려요.',
+        tones:['red','peach','yellow'],
+        good:['선명','브라이트','비비드','코랄','오렌지','레드','쨍','bright','vivid','coral'],
+        bad:['뮤트','연','파스텔','그레이','회','누드','베이지','mute','nude']}
+     ],
      tones:['peach','yellow','pink'], temps:['warm','neutral'],
      good:['코랄','피치','살구','라이트','밝','맑','웜','오렌지','애프리콧','apricot','coral','peach'],
      bad:['쿨','라벤더','그레이','회','딥','다크','버건디','와인','뮤트','cool','lavender','gray','grey']},
     {id:'summerCool', label:'🩵 여름 쿨', name:'여름 쿨',
      desc:'여름 쿨 · 맑고 부드러운 베이비핑크·라벤더·로즈빛이 잘 어울려요.',
+     subtypes:[
+       {id:'light', name:'라이트', desc:'여름 쿨 라이트 · 로즈핑크·라벤더·파우더 블루처럼 밝고 맑은 차가운 색이 잘 어울려요.',
+        tones:['pink','cool','pearl'],
+        good:['로즈핑크','라벤더','파우더','라이트','연','밝','베이비','맑','라일락','pink','lavender','powder','light'],
+        bad:['딥','다크','뮤트','그레이','회','선명','비비드','deep','dark']},
+       {id:'mute', name:'뮤트', desc:'여름 쿨 뮤트 · 뮤트 핑크·회색빛 라벤더처럼 차분하고 부드러운 차가운 색이 잘 어울려요.',
+        tones:['pink','cool'],
+        good:['뮤트','회','그레이','라벤더','모브','차분','소프트','탁','mute','gray','grey','mauve'],
+        bad:['선명','비비드','형광','네온','밝','쨍','vivid','neon','bright']}
+     ],
      tones:['pink','cool','pearl'], temps:['cool','neutral'],
      good:['베이비','핑크','라벤더','로즈','뮤트','소프트','쿨','연','라일락','pink','lavender','rose','cool'],
      bad:['오렌지','코랄','테라코타','브릭','카멜','초코','웜','orange','coral','warm']},
     {id:'autumnWarm', label:'🍂 가을 웜', name:'가을 웜',
      desc:'가을 웜 · 깊고 따뜻한 브릭·테라코타·브라운빛이 잘 어울려요.',
+     subtypes:[
+       {id:'mute', name:'뮤트', desc:'가을 웜 뮤트 · 카키·카멜·모카브라운처럼 차분하고 부드러운 따뜻한 색이 잘 어울려요.',
+        tones:['brown','peach'],
+        good:['카키','카멜','모카','브라운','뮤트','베이지','차분','소프트','khaki','camel','mocha','brown','mute'],
+        bad:['선명','비비드','형광','네온','베이비','밝','vivid','neon']},
+       {id:'deep', name:'딥', desc:'가을 웜 딥 · 브릭·테라코타·다크브라운처럼 깊고 진한 따뜻한 색이 잘 어울려요.',
+        tones:['brown','red'],
+        good:['브릭','테라코타','다크','딥','초코','브라운','brick','terracotta','dark','deep'],
+        bad:['연','라이트','파스텔','베이비','밝','light','pastel']}
+     ],
      tones:['brown','red','peach'], temps:['warm','neutral'],
      good:['브릭','테라코타','카멜','초코','브라운','딥','웜','베이지','brick','terracotta','brown','warm'],
      bad:['베이비','라벤더','쿨','형광','네온','라일락','cool','lavender','neon']},
     {id:'winterCool', label:'❄️ 겨울 쿨', name:'겨울 쿨',
      desc:'겨울 쿨 · 선명하고 차가운 레드·베리·쿨핑크빛이 잘 어울려요.',
+     subtypes:[
+       {id:'bright', name:'브라이트', desc:'겨울 쿨 브라이트 · 트루 레드·푸시아·로열 블루처럼 선명하고 쨍한 차가운 색이 잘 어울려요.',
+        tones:['red','pink','cool'],
+        good:['트루','레드','푸시아','로열','블루','선명','브라이트','비비드','체리','red','fuchsia','royal','bright','vivid'],
+        bad:['뮤트','연','파스텔','누드','베이지','그레이','회','mute','nude']},
+       {id:'deep', name:'딥', desc:'겨울 쿨 딥 · 버건디·네이비·블랙처럼 깊고 진한 차가운 색이 잘 어울려요.',
+        tones:['red','cool'],
+        good:['버건디','네이비','블랙','와인','딥','다크','burgundy','navy','black','wine','deep','dark'],
+        bad:['연','라이트','파스텔','베이비','밝','살구','피치','light','pastel']}
+     ],
      tones:['red','pink','cool','pearl'], temps:['cool','neutral'],
      good:['레드','베리','와인','쿨','딥','선명','블랙','체리','red','berry','wine','cool','cherry'],
      bad:['살구','피치','오렌지','카멜','테라코타','웜','베이지','peach','orange','warm']}
@@ -4779,7 +4821,27 @@
     for(var i=0;i<MC_SEASONS.length;i++) if(MC_SEASONS[i].id === id) return MC_SEASONS[i];
     return null;
   }
-  function mcSeasonScore(item, season){
+  function mcSeasonToneOf(season, id){
+    if(!season || !season.subtypes) return null;
+    for(var i=0;i<season.subtypes.length;i++) if(season.subtypes[i].id === id) return season.subtypes[i];
+    return null;
+  }
+  function mcSeasonFullName(){
+    var s = mcSeasonOf(mcSeason); if(!s) return '';
+    var t = mcSeasonToneOf(s, mcSeasonTone);
+    return s.name + (t ? ' ' + t.name : '');
+  }
+  function mcSeasonFullLabel(){
+    var s = mcSeasonOf(mcSeason); if(!s) return '';
+    var t = mcSeasonToneOf(s, mcSeasonTone);
+    return s.label + (t ? ' ' + t.name : '');
+  }
+  function mcSeasonFullDesc(){
+    var s = mcSeasonOf(mcSeason); if(!s) return '';
+    var t = mcSeasonToneOf(s, mcSeasonTone);
+    return t ? t.desc : s.desc;
+  }
+  function mcSeasonScore(item, season, sub){
     if(!season || !item) return 0;
     var score = 0;
     var toneAt = season.tones.indexOf(item.tone);
@@ -4789,6 +4851,13 @@
     var hay = (String(item.name || '') + ' ' + String(item.cat || '')).toLowerCase();
     season.good.forEach(function(k){ if(hay.indexOf(k.toLowerCase()) >= 0) score += 2; });
     season.bad.forEach(function(k){ if(hay.indexOf(k.toLowerCase()) >= 0) score -= 2; });
+    if(sub){
+      /* 세부톤: 명도·채도 키워드와 대표 색상 계열로 점수를 더해 라이트/브라이트/뮤트/딥을 가른다 */
+      var subAt = sub.tones.indexOf(item.tone);
+      if(subAt >= 0) score += (sub.tones.length - subAt);
+      sub.good.forEach(function(k){ if(hay.indexOf(k.toLowerCase()) >= 0) score += 3; });
+      sub.bad.forEach(function(k){ if(hay.indexOf(k.toLowerCase()) >= 0) score -= 3; });
+    }
     return score;
   }
   var MC_PARTS = [
@@ -4836,7 +4905,7 @@
 
   var mcCustom = [];
   var mcSaved = [];
-  var mcSub = 'combo', mcMood = 'spring', mcAnchorId = '', mcSeason = '';
+  var mcSub = 'combo', mcMood = 'spring', mcAnchorId = '', mcSeason = '', mcSeasonTone = '';
   var mcCombo = null;       // {mood, anchorId, parts:[{role,label,item}], savedId}
   var mcListView = 'cat', mcListFilter = '전체', mcListQ = '', mcListOpenGroup = '';
   var mcEditId = '';
@@ -4866,6 +4935,8 @@
     if(MC_MOODS.some(function(m){ return m.id === mood; })) mcMood = mood;
     var season = lsGet('share_homeinv_mc_season');
     mcSeason = mcSeasonOf(season) ? season : '';
+    var seasonTone = lsGet('share_homeinv_mc_season_tone');
+    mcSeasonTone = mcSeasonToneOf(mcSeasonOf(mcSeason), seasonTone) ? seasonTone : '';
     mcAnchorId = ssGet('share_homeinv_mc_anchor') || '';
     if(mcAnchorId && !mcFind(mcAnchorId)) mcAnchorId = '';
   }
@@ -4947,6 +5018,7 @@
     ssSet('share_homeinv_mc_mood', mcMood);
     ssSet('share_homeinv_mc_anchor', mcAnchorId);
     lsSet('share_homeinv_mc_season', mcSeason);
+    lsSet('share_homeinv_mc_season_tone', mcSeasonTone);
   }
   function mcTargets(){
     var mood = mcMoodOf(mcMood);
@@ -4996,7 +5068,7 @@
       /* 계절을 고른 경우: 무드 적합도 + 계절 점수(색상 계열·웜쿨·명도/채도 키워드)로 골라
          계절에 맞는 제품을 우선 추천한다. 최고점 근처 후보 중에서 무작위로 뽑아 조합이 매번 달라진다. */
       var scored = pool.map(function(i){
-        var sc = mcSeasonScore(i, season) * 2;
+        var sc = mcSeasonScore(i, season, mcSeasonToneOf(season, mcSeasonTone)) * 2;
         if(t.tones.indexOf(i.tone) >= 0) sc += 3;
         if(t.temps.indexOf(i.temp) >= 0) sc += 2;
         return {item:i, score:sc};
@@ -5031,7 +5103,7 @@
       else item = mcPick(part.role, mcCombo ? (mcCombo.parts.filter(function(p){ return p.role === part.role; })[0] || {}).item && mcCombo.parts.filter(function(p){ return p.role === part.role; })[0].item.id : '');
       return {role:part.role, label:part.label, item:item};
     }).filter(function(p){ return !!p.item; });
-    mcCombo = {mood:mcMood, season:mcSeason, anchorId:mcAnchorId, parts:parts, savedId:''};
+    mcCombo = {mood:mcMood, season:mcSeason, seasonTone:mcSeasonTone, anchorId:mcAnchorId, parts:parts, savedId:''};
   }
   function mcReason(part){
     var it = part.item;
@@ -5108,7 +5180,19 @@
       + MC_SEASONS.map(function(x){
           return '<button class="chip mc-chip' + (mcSeason === x.id ? ' on' : '') + '" data-mcseason="' + x.id + '" type="button">' + esc(x.label) + '</button>';
         }).join('');
-    setTxt('mcSeasonDesc', season ? season.desc : '계절을 고르면 그 계절 색감에 맞는 제품으로 조합을 추천해요.');
+    var seasonTone = mcSeasonToneOf(season, mcSeasonTone);
+    document.getElementById('mcSeasonToneLabel').classList.toggle('hidden', !season);
+    var tonesEl = document.getElementById('mcSeasonTones');
+    tonesEl.classList.toggle('hidden', !season);
+    tonesEl.innerHTML = season
+      ? '<button class="chip mc-chip' + (!mcSeasonTone ? ' on' : '') + '" data-mcseasontone="" type="button">' + esc(season.name + ' 전체') + '</button>'
+        + season.subtypes.map(function(x){
+            return '<button class="chip mc-chip' + (mcSeasonTone === x.id ? ' on' : '') + '" data-mcseasontone="' + x.id + '" type="button">' + esc(season.name + ' ' + x.name) + '</button>';
+          }).join('')
+      : '';
+    setTxt('mcSeasonDesc', season
+      ? (seasonTone ? seasonTone.desc : season.desc + ' 세부톤까지 고르면 명도·채도에 맞춰 더 정확하게 추천해요.')
+      : '계절을 고르면 그 계절 색감에 맞는 제품으로 조합을 추천해요.');
     document.getElementById('mcMoods').innerHTML = MC_MOODS.map(function(m){
       return '<button class="chip mc-chip' + (mcMood === m.id ? ' on' : '') + '" data-mcmood="' + m.id + '" type="button">' + esc(m.label) + '</button>';
     }).join('');
@@ -5119,14 +5203,14 @@
       document.getElementById('mcComboCard').innerHTML = '<div class="mc-empty">아직 등록된 화장품이 없어요.<br>＋ 화장품 추가로 내 화장품을 넣어보세요.</div>';
       return;
     }
-    if(!mcCombo || mcCombo.mood !== mcMood || mcCombo.season !== mcSeason || mcCombo.anchorId !== mcAnchorId) mcBuildCombo(false);
+    if(!mcCombo || mcCombo.mood !== mcMood || mcCombo.season !== mcSeason || mcCombo.seasonTone !== mcSeasonTone || mcCombo.anchorId !== mcAnchorId) mcBuildCombo(false);
     var mood = mcMoodOf(mcMood);
     var title = anchor ? (anchor.name.split(' ')[0] + ' 맞춤 메이크업')
-      : ((season ? season.name + ' · ' : '') + mood.name + ' 풀 메이크업');
+      : ((season ? mcSeasonFullName() + ' · ' : '') + mood.name + ' 풀 메이크업');
     var html = '<div class="mc-card"><div class="mc-card-head"><div>'
-      + '<span class="mc-mood-badge">' + esc((season ? season.label + ' · ' : '') + mood.label) + '</span>'
+      + '<span class="mc-mood-badge">' + esc((season ? mcSeasonFullLabel() + ' · ' : '') + mood.label) + '</span>'
       + '<div class="mc-title">' + esc(title) + '</div>'
-      + '<p class="mc-desc">' + esc((season ? season.desc + ' ' : '') + mood.desc) + '</p></div>'
+      + '<p class="mc-desc">' + esc((season ? mcSeasonFullDesc() + ' ' : '') + mood.desc) + '</p></div>'
       + '<button class="mc-save-btn' + (mcCombo.savedId ? ' saved' : '') + '" id="mcSaveBtn" type="button">'
       + (mcCombo.savedId ? '💖 저장됨' : '💖 저장') + '</button></div>'
       + '<div class="mc-parts">'
@@ -5281,8 +5365,8 @@
   function openMcSave(){
     if(!mcCombo) return;
     var input = document.getElementById('mcSaveTitle');
-    var seasonForTitle = mcSeasonOf(mcSeason);
-    input.value = (seasonForTitle ? seasonForTitle.name + ' ' : '') + mcMoodOf(mcMood).name + ' 조합';
+    var seasonForTitle = mcSeasonFullName();
+    input.value = (seasonForTitle ? seasonForTitle + ' ' : '') + mcMoodOf(mcMood).name + ' 조합';
     document.getElementById('mcSaveVeil').classList.add('show');
   }
   function renderMcAnchorList(q){
@@ -5388,6 +5472,15 @@
       var b = e.target.closest('[data-mcseason]');
       if(!b) return;
       mcSeason = b.getAttribute('data-mcseason') || '';
+      if(!mcSeasonToneOf(mcSeasonOf(mcSeason), mcSeasonTone)) mcSeasonTone = '';
+      mcCombo = null;
+      mcSaveState();
+      renderMcCombo();
+    });
+    document.getElementById('mcSeasonTones').addEventListener('click', function(e){
+      var b = e.target.closest('[data-mcseasontone]');
+      if(!b) return;
+      mcSeasonTone = b.getAttribute('data-mcseasontone') || '';
       mcCombo = null;
       mcSaveState();
       renderMcCombo();
@@ -5472,7 +5565,7 @@
       if(load){
         var s = mcSaved.filter(function(x){ return x.id === load.getAttribute('data-mcload'); })[0];
         if(!s) return;
-        mcCombo = {mood:mcMood, season:mcSeason, anchorId:mcAnchorId, parts:s.items, savedId:s.id};
+        mcCombo = {mood:mcMood, season:mcSeason, seasonTone:mcSeasonTone, anchorId:mcAnchorId, parts:s.items, savedId:s.id};
         mcSub = 'combo';
         mcSaveState();
         renderMc();

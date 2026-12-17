@@ -6068,5 +6068,195 @@ input,select,textarea{box-shadow:none!important}
   });
 })();
 </script>
+<style id="clean-ui-v3">
+/* clean-ui-v3: 카테고리·필터·통계 접기, 화장대 하위 탭 한 줄 축소, 카드 부가 정보 접기 (기능 유지) */
+.clean3-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.clean3-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:none}
+.clean3-btn.open{border-color:var(--coral);color:var(--coral-deep);background:var(--coral-soft)}
+.clean3-btn .clean3-arrow{font-size:10px;opacity:.55}
+.clean3-btn .clean3-n{display:none;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--coral);color:#fff;font-size:10.5px;font-weight:800;align-items:center;justify-content:center}
+.clean3-btn .clean3-n.show{display:inline-flex}
+.clean3-body{display:none}
+.clean3-body.open{display:block}
+.clean3-stats-btn{width:100%;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clean3-stats-btn .clean3-lb{overflow:hidden;text-overflow:ellipsis}
+/* 화장대 하위 탭 한 줄 축소 */
+.mc-subtabs{margin:8px 0 8px!important;padding:3px!important;gap:3px!important;border-radius:13px!important}
+.mc-subtab{padding:6px 1px!important;font-size:12px!important;border-radius:10px!important;white-space:nowrap}
+/* 카드 부가 정보: 카드 눌렀을 때(.clean-open)만 */
+.list>li.item:not(.clean-open) .detail-line,
+.list>li.item:not(.clean-open) .bag-check,
+.list>li.item:not(.clean-open) .badges .pill.brand,
+.list>li.item:not(.clean-open) .badges .pill.character,
+.list>li.item:not(.clean-open) .badges .pill.series,
+.list>li.item:not(.clean-open) .badges .pill.subtype,
+.list>li.item:not(.clean-open) .badges .pill.preset,
+.list>li.item:not(.clean-open) .zone-name{display:none!important}
+.wcard:not(.clean-open) .wmemo,
+.wcard:not(.clean-open) .wreason,
+.wcard:not(.clean-open) .price-hist,
+.wcard:not(.clean-open) .linkrow,
+.wcard:not(.clean-open) .wprice,
+.wcard:not(.clean-open) .age{display:none!important}
+#mcListBody .mc-row:not(.clean-open) .mc-row-meta{display:none!important}
+.clean3-mc-toggle{flex:none;width:26px;height:26px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-soft);font-size:11px;cursor:pointer;padding:0}
+</style>
+<script id="clean-ui-v3-js">
+(function(){
+  function el(id){ return document.getElementById(id); }
+  function makeBtn(){
+    var b=document.createElement('button');
+    b.type='button'; b.className='clean3-btn'; b.setAttribute('aria-expanded','false');
+    b.innerHTML='<span class="clean3-lb"></span><span class="clean3-n"></span><span class="clean3-arrow">▾</span>';
+    return b;
+  }
+  function setBtn(btn,label,count){
+    btn.querySelector('.clean3-lb').textContent=label;
+    var n=btn.querySelector('.clean3-n');
+    if(count>0){ n.textContent=count; n.classList.add('show'); } else { n.textContent=''; n.classList.remove('show'); }
+  }
+  /* 요소들을 접기 본문으로 묶고 토글 버튼을 단다 */
+  function fold(els,row){
+    els=els.filter(Boolean);
+    if(!els.length||!row) return null;
+    var body=document.createElement('div');
+    body.className='clean3-body';
+    els[0].parentNode.insertBefore(body,els[0]);
+    els.forEach(function(e){ body.appendChild(e); });
+    var btn=makeBtn();
+    row.appendChild(btn);
+    var api={body:body,btn:btn,
+      setOpen:function(open){
+        body.classList.toggle('open',!!open);
+        btn.classList.toggle('open',!!open);
+        btn.setAttribute('aria-expanded',open?'true':'false');
+        btn.querySelector('.clean3-arrow').textContent=open?'▴':'▾';
+      },
+      isOpen:function(){ return body.classList.contains('open'); }
+    };
+    btn.addEventListener('click',function(){ api.setOpen(!api.isOpen()); });
+    return api;
+  }
+  function makeRow(beforeEl){
+    var row=document.createElement('div');
+    row.className='clean3-row';
+    beforeEl.parentNode.insertBefore(row,beforeEl);
+    return row;
+  }
+  function chipLabel(container){
+    var on=container?container.querySelector('.chip.on'):null;
+    if(!on) return '전체';
+    var clone=on.cloneNode(true);
+    clone.querySelectorAll('.n').forEach(function(n){ n.remove(); });
+    return clone.textContent.replace(/[▸▾]/g,'').replace(/\s+/g,' ').trim()||'전체';
+  }
+  function filterCount(body){
+    var count=0;
+    body.querySelectorAll('.chip.on').forEach(function(chip){
+      var hid=chip.closest('.hidden'); if(hid&&body.contains(hid)) return;
+      var active=false;
+      Array.prototype.forEach.call(chip.attributes,function(a){
+        if(a.name.indexOf('data-')===0&&a.value&&a.value!=='전체') active=true;
+      });
+      if(active) count++;
+    });
+    return count;
+  }
+  function watch(body,fn){
+    fn();
+    var timer=null;
+    new MutationObserver(function(){ clearTimeout(timer); timer=setTimeout(fn,60); })
+      .observe(body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }
+  /* 카테고리 + 필터 한 쌍 구성 */
+  function catFilterPair(catEls,catContainer,filterEls,availEls){
+    var first=catEls.filter(Boolean)[0];
+    if(!first) return;
+    var row=makeRow(first);
+    var cat=fold(catEls,row);
+    var fil=filterEls&&filterEls.filter(Boolean).length?fold(filterEls,row):null;
+    if(cat) watch(cat.body,function(){ setBtn(cat.btn,'카테고리 · '+chipLabel(catContainer),0); });
+    if(fil) watch(fil.body,function(){
+      var c=filterCount(fil.body);
+      setBtn(fil.btn,c>0?'필터 '+c+'개':'필터',0);
+    });
+    if(cat&&catContainer) catContainer.addEventListener('click',function(e){
+      if(!e.target.closest||!e.target.closest('.chip')) return;
+      setTimeout(function(){
+        cat.setOpen(false);
+        if(fil&&availEls&&availEls.some(function(w){ return w&&!w.classList.contains('hidden'); })) fil.setOpen(true);
+      },0);
+    });
+    return {cat:cat,fil:fil};
+  }
+
+  /* 내 방: 카테고리 / 화장품 종류·브랜드·캐릭터·시리즈 필터 */
+  var homeCats=el('homeCats');
+  if(homeCats){
+    var homeLabel=homeCats.previousElementSibling;
+    var homeFilterEls=[el('homeSubtypeWrap'),el('homeBrandWrap'),el('homeCharWrap'),el('homeSeriesWrap')];
+    catFilterPair([homeLabel,homeCats],homeCats,homeFilterEls,homeFilterEls);
+  }
+  /* 위시: 카테고리 / 브랜드·캐릭터·시리즈·상태 필터 */
+  var wishCats=el('wishCats');
+  if(wishCats){
+    var wishAvail=[el('wishBrandWrap'),el('wishCharWrap'),el('wishSeriesWrap')];
+    catFilterPair([wishCats],wishCats,wishAvail.concat([el('wishStatus')]),wishAvail);
+  }
+  /* 화장대 목록: 카테고리 칩 접기 (메이크업·스킨케어 하위 접기와 함께 동작) */
+  var mcChips=el('mcListChips');
+  if(mcChips){
+    var mcRow=makeRow(mcChips);
+    var mcCat=fold([mcChips],mcRow);
+    if(mcCat){
+      watch(mcCat.body,function(){ setBtn(mcCat.btn,'카테고리 · '+chipLabel(mcChips),0); });
+      mcChips.addEventListener('click',function(e){
+        var chip=e.target.closest?e.target.closest('[data-mcfilter]'):null;
+        if(!chip) return;
+        var v=chip.getAttribute('data-mcfilter');
+        /* 상위 그룹을 누르면 하위 칩을 봐야 하니 열어 두고, 세부 카테고리를 고르면 접는다 */
+        if(v!=='메이크업'&&v!=='스킨케어') setTimeout(function(){ mcCat.setOpen(false); },0);
+      });
+    }
+  }
+  /* 내 방 통계: 한 줄 요약, 눌러서 펼치기 (위시 금액은 기존 한 줄+펼치기 유지) */
+  var stats=el('stats');
+  if(stats){
+    var sRow=makeRow(stats);
+    var sFold=fold([stats],sRow);
+    if(sFold){
+      sFold.btn.classList.add('clean3-stats-btn');
+      watch(sFold.body,function(){
+        function n(id){ var e=el(id); return e?e.textContent.trim():'0'; }
+        setBtn(sFold.btn,'통계 · 여유 '+n('stPlenty')+' · 곧 떨어짐 '+n('stLow')+' · 다 떨어짐 '+n('stOut')+' · 기한 임박 '+n('stSoon'),0);
+      });
+    }
+  }
+  /* 화장대 목록 행: 부가 정보(가격·메모 등)는 ▾ 눌렀을 때만 */
+  var mcBody=el('mcListBody');
+  if(mcBody){
+    function mcRows(){
+      mcBody.querySelectorAll('.mc-row').forEach(function(row){
+        if(row.dataset.clean3) return;
+        row.dataset.clean3='1';
+        var b=document.createElement('button');
+        b.type='button'; b.className='clean3-mc-toggle'; b.textContent='▾';
+        b.setAttribute('aria-label','부가 정보 보기');
+        b.addEventListener('click',function(e){
+          e.stopPropagation();
+          var open=row.classList.toggle('clean-open');
+          b.textContent=open?'▴':'▾';
+          b.setAttribute('aria-label',open?'부가 정보 접기':'부가 정보 보기');
+        });
+        row.appendChild(b);
+      });
+    }
+    mcRows();
+    var mcTimer=null;
+    new MutationObserver(function(){ clearTimeout(mcTimer); mcTimer=setTimeout(mcRows,60); })
+      .observe(mcBody,{childList:true,subtree:true});
+  }
+})();
+</script>
 </body>
 </html>

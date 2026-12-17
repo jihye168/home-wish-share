@@ -6519,5 +6519,25 @@ body{--card-edge:color-mix(in srgb,var(--coral) 55%,var(--line))}
 .hero::after{border-bottom-color:var(--card-edge)!important}
 .htabs,.wstatus,.mc-subtabs{border:1.5px solid var(--card-edge)!important}
 </style>
+<style id="card-border-fix-v3">
+/* card-border-fix-v3: 테두리가 끊겨 보이는 문제 수정.
+   히어로 아래쪽 점선 스티치(.hero::after)가 아래 테두리와 겹쳐
+   끊긴 것처럼 보이던 것을 제거하고, 캐릭터 상자·히어로·카드·말풍선
+   테두리를 테마색 75% 섞은 2px 실선으로 진하게 통일한다.
+   갸루 배경 켜진 경우의 1px 규칙도 함께 덮는다. */
+body{--card-edge:color-mix(in srgb,var(--coral) 75%,var(--line))}
+.hero::after,body[data-gyaru="true"] .hero::after{display:none!important;content:none!important;border:none!important}
+.mascot,body[data-gyaru="true"] .mascot,
+.hero,body[data-gyaru="true"] .hero,
+.item,.wcard,.mc-card,.mc-row,.wallet,.empty,
+body[data-gyaru="true"] .item,body[data-gyaru="true"] .wcard,
+body[data-gyaru="true"] .mc-card,body[data-gyaru="true"] .mc-row,
+body[data-gyaru="true"] .wallet,body[data-gyaru="true"] .empty,
+.bubble,body[data-gyaru="true"] .bubble,
+.htabs,.wstatus,.mc-subtabs,
+body[data-gyaru="true"] .htabs,body[data-gyaru="true"] .wstatus,
+body[data-gyaru="true"] .mc-subtabs{border:2px solid var(--card-edge)!important}
+.item.cleanup{border-color:var(--warn)!important}
+</style>
 </body>
 </html>

@@ -635,6 +635,9 @@
   .sheet .sub{font-size:13px; color:var(--ink-soft); margin:0 0 14px; line-height:1.55; word-break:keep-all;}
 
   .pill.character{background:var(--ok-bg); color:var(--ok);}
+.pill.series{background:var(--paper-2); color:var(--ink-soft); border:.5px solid var(--line);}
+.series-head{grid-column:1/-1; list-style:none; font-weight:700; font-size:13px; color:var(--ink-soft); padding:6px 2px 0;}
+.series-head .n{opacity:.66; font-size:11px; margin-left:3px;}
   .zone-tag img{width:100%; height:100%; object-fit:cover; border-radius:11px; display:block;}
   .cleanup-acts{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
   .cleanup-acts button{appearance:none; cursor:pointer; font:inherit; font-size:12px; font-weight:700;
@@ -896,6 +899,10 @@
       <div class="filter-label">캐릭터</div>
       <div class="chips compact" id="homeChars"></div>
     </div>
+    <div id="homeSeriesWrap" class="hidden">
+      <div class="filter-label">시리즈 (산리오·먼작귀)</div>
+      <div class="chips compact" id="homeSeries"></div>
+    </div>
 
     <div class="filter-note" id="filterNote">
       <span id="filterNoteText"></span>
@@ -952,6 +959,10 @@
     </div>
 
     <div class="chips" id="wishCats"></div>
+    <div id="wishSeriesWrap" class="hidden">
+      <div class="filter-label">시리즈 (산리오·먼작귀)</div>
+      <div class="chips compact" id="wishSeries"></div>
+    </div>
     <div class="wstatus" id="wishStatus"></div>
 
     <div class="wlist" id="wishList"></div>
@@ -1445,6 +1456,40 @@
     '산리오': ['헬로키티','쿠로미','시나모롤','마이멜로디','폼폼푸린','포차코'],
     '치이카와(먼작귀)': ['치이카와','하치와레','우사기','쿠리만쥬','모몽가']
   };
+  /* 인형·피규어 시리즈: 산리오/치이카와(먼작귀) 물건 이름의 ~시리즈/~에디션 문구로 묶어요.
+     이름 맨 앞의 제조사·브랜드·캐릭터 단어는 빼고, 키워드 앞 최대 3단어를 시리즈 이름으로 봅니다. */
+  var SERIES_STOP = ['탑토이','미니소','반다이','타카라토미','세가','후류','타이토','산리오','치이카와','먼작귀','캐릭터즈','캐릭터','헬로키티','쿠로미','시나모롤','마이멜로디','폼폼푸린','포차코','하치와레','우사기','쿠리만쥬','모몽가'];
+  function figureBrandOf(it, cat){
+    if(cat !== '인형·피규어') return '';
+    var b = String(it.brand || '');
+    if(/산리오/.test(b)) return '산리오';
+    if(/치이카와|먼작귀/.test(b)) return '치이카와(먼작귀)';
+    var text = [it.character, it.name].join(' ');
+    if(/치이카와|먼작귀|우사기|하치와레|쿠리만쥬|모몽가/.test(text)) return '치이카와(먼작귀)';
+    if(/산리오|헬로키티|쿠로미|시나모롤|마이멜로디|폼폼푸린|포차코/.test(text)) return '산리오';
+    return '';
+  }
+  function seriesOf(it, cat){
+    if(!figureBrandOf(it, cat)) return '';
+    var tokens = String(it.name || '').replace(/[\[\](){}<>]/g, ' ').split(/\s+/).filter(Boolean);
+    for(var i = 0; i < tokens.length; i++){
+      var m = tokens[i].match(/^(.*?)(시리즈|에디션)$/);
+      if(!m) continue;
+      var words = tokens.slice(0, i);
+      if(m[1]) words.push(m[1]);
+      while(words.length && SERIES_STOP.indexOf(words[0]) >= 0) words.shift();
+      words = words.filter(function(w){ return SERIES_STOP.indexOf(w) < 0; });
+      if(words.length > 3) words = words.slice(words.length - 3);
+      if(!words.length) return '';
+      return words.join(' ') + ' ' + m[2];
+    }
+    return '';
+  }
+  function seriesKeyOf(it, cat){
+    var brand = figureBrandOf(it, cat);
+    if(!brand) return '';
+    return brand + '|' + seriesOf(it, cat);
+  }
   var CONSUMABLE_CATS = ['화장품','생활용품','식품','문구류'];
   var USE_MONTHS = [6,12,18,24];
   var WSTATUS = ['고민 중','찜','구매 완료','패스'];
@@ -1495,8 +1540,8 @@
   var extraQuote = null;
 
   var view = { mode:'home', htab:'items', zone:'all', status:null,
-               hcat:'전체', hsubtype:'전체', hbrand:'전체', hchar:'전체', hq:'',
-               wstatus:'전체', wcat:'전체', q:'', sort:'new' };
+               hcat:'전체', hsubtype:'전체', hbrand:'전체', hchar:'전체', hseries:'전체', hq:'',
+               wstatus:'전체', wcat:'전체', wseries:'전체', q:'', sort:'new' };
   (function loadView(){
     var raw = ssGet(K_VIEW), v = null;
     try{ v = raw ? JSON.parse(raw) : null; }catch(e){ v = null; }
@@ -1509,6 +1554,8 @@
       if(typeof v.hsubtype === 'string') view.hsubtype = v.hsubtype;
       if(typeof v.hbrand === 'string') view.hbrand = v.hbrand;
       if(typeof v.hchar === 'string') view.hchar = v.hchar;
+      if(typeof v.hseries === 'string') view.hseries = v.hseries;
+      if(typeof v.wseries === 'string') view.wseries = v.wseries;
       if(typeof v.hq === 'string') view.hq = v.hq;
       if(typeof v.wstatus === 'string') view.wstatus = v.wstatus;
       if(typeof v.wcat === 'string') view.wcat = (v.wcat === '파우치·가방' || LEGACY_WISH_CAT[v.wcat]) ? '전체' : v.wcat;
@@ -2210,6 +2257,8 @@
   var elHomeBrandWrap = document.getElementById('homeBrandWrap');
   var elHomeChars = document.getElementById('homeChars');
   var elHomeCharWrap = document.getElementById('homeCharWrap');
+  var elHomeSeries = document.getElementById('homeSeries');
+  var elHomeSeriesWrap = document.getElementById('homeSeriesWrap');
   var elHomeSearch = document.getElementById('hq');
   var elList = document.getElementById('list');
   var elHomeEmpty = document.getElementById('homeEmpty');
@@ -2299,6 +2348,32 @@
         + esc(c) + ' <span class="n">' + charCounts[c] + '</span></button>';
     });
     if(elHomeChars) elHomeChars.innerHTML = charHtml;
+    var showSeries = view.hcat === '인형·피규어';
+    if(elHomeSeriesWrap) elHomeSeriesWrap.classList.toggle('hidden', !showSeries);
+    if(showSeries && elHomeSeries){
+      var seriesCounts = {}, seriesTotal = 0, seriesNone = 0;
+      items.forEach(function(i){
+        var key = seriesKeyOf(i, i.category);
+        if(!key) return;
+        if(view.hbrand !== '전체' && figureBrandOf(i, i.category) !== view.hbrand && i.brand !== view.hbrand) return;
+        seriesTotal++;
+        if(seriesOf(i, i.category)) seriesCounts[key] = (seriesCounts[key] || 0) + 1;
+        else seriesNone++;
+      });
+      if(view.hseries !== '전체' && view.hseries !== '__none__' && !seriesCounts[view.hseries]) view.hseries = '전체';
+      if(view.hseries === '__none__' && !seriesNone) view.hseries = '전체';
+      var seriesKeys = Object.keys(seriesCounts).sort(function(a,b){
+        return (seriesCounts[b] - seriesCounts[a]) || a.localeCompare(b, 'ko');
+      });
+      var seriesHtml = '<button class="chip' + (view.hseries === '전체' ? ' on' : '') + '" data-hseries="전체" type="button">전체 시리즈 <span class="n">' + seriesTotal + '</span></button>';
+      seriesKeys.forEach(function(k){
+        var parts = k.split('|');
+        seriesHtml += '<button class="chip' + (view.hseries === k ? ' on' : '') + '" data-hseries="' + esc(k) + '" type="button">🎀 '
+          + esc(parts[0] === '산리오' ? '산리오' : '먼작귀') + ' · ' + esc(parts[1]) + ' <span class="n">' + seriesCounts[k] + '</span></button>';
+      });
+      if(seriesNone) seriesHtml += '<button class="chip' + (view.hseries === '__none__' ? ' on' : '') + '" data-hseries="__none__" type="button">시리즈 없음 <span class="n">' + seriesNone + '</span></button>';
+      elHomeSeries.innerHTML = seriesHtml;
+    }
     if(elHomeSearch && elHomeSearch.value !== view.hq) elHomeSearch.value = view.hq;
   }
   function visibleHome(){
@@ -2308,10 +2383,16 @@
     if(view.hcat === '화장품' && view.hsubtype !== '전체') list = list.filter(function(i){ return i.subtype === view.hsubtype; });
     if(view.hbrand !== '전체') list = list.filter(function(i){ return i.brand === view.hbrand; });
     if(view.hchar !== '전체') list = list.filter(function(i){ return i.character === view.hchar; });
+    if(view.hcat === '인형·피규어' && view.hseries !== '전체'){
+      list = list.filter(function(i){
+        var key = seriesKeyOf(i, i.category);
+        return view.hseries === '__none__' ? (!!key && !seriesOf(i, i.category)) : key === view.hseries;
+      });
+    }
     var q = String(view.hq || '').trim().toLowerCase();
     if(q){
       list = list.filter(function(i){
-        var hay = [i.name, i.brand, i.character, i.detail, i.category, i.place, i.memo, i.disposition, i.subtype, (i.presets || []).join(' '), i.contents, i.compartments, zoneOf(i.zone).label].join(' ').toLowerCase();
+        var hay = [i.name, i.brand, i.character, seriesOf(i, i.category), i.detail, i.category, i.place, i.memo, i.disposition, i.subtype, (i.presets || []).join(' '), i.contents, i.compartments, zoneOf(i.zone).label].join(' ').toLowerCase();
         return hay.indexOf(q) >= 0;
       });
     }
@@ -2335,6 +2416,17 @@
       });
     } else {
       list.sort(function(a,b){
+        if(view.hcat === '인형·피규어'){
+          var ba = figureBrandOf(a, a.category), bb = figureBrandOf(b, b.category);
+          if((ba === '') !== (bb === '')) return ba === '' ? 1 : -1;
+          if(ba !== bb) return ba.localeCompare(bb, 'ko');
+          var sa = seriesOf(a, a.category), sb = seriesOf(b, b.category);
+          if((sa === '') !== (sb === '')) return sa === '' ? 1 : -1;
+          if(sa !== sb) return sa.localeCompare(sb, 'ko');
+          var fn = String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+          if(fn) return fn;
+          return (a.created||0) - (b.created||0);
+        }
         var za = ZONES.findIndex(function(z){ return z.id === a.zone; });
         var zb = ZONES.findIndex(function(z){ return z.id === b.zone; });
         if(za !== zb) return za - zb;
@@ -2379,6 +2471,8 @@
     html +=         '<span class="pill cat">' + esc(it.category || '기타') + '</span>';
     if(it.brand) html += '<span class="pill brand">🏷️ ' + esc(it.brand) + '</span>';
     if(it.character) html += '<span class="pill character">🧸 ' + esc(it.character) + '</span>';
+    var itSeries = seriesOf(it, it.category);
+    if(itSeries) html += '<span class="pill series">🎀 ' + esc(itSeries) + '</span>';
     if(it.category === '가방' && it.subtype) html += '<span class="pill subtype">🎒 ' + esc(it.subtype) + '</span>';
     if(it.category === '화장품' && it.subtype) html += '<span class="pill subtype">💄 ' + esc(it.subtype) + '</span>';
     if(it.category === '가방' && it.presets && it.presets.length){
@@ -2446,7 +2540,31 @@
 
     var list = visibleHome();
     var dups = duplicateCounts();
-    elList.innerHTML = list.map(function(it){ return homeCard(it, dups); }).join('');
+    if(view.hcat === '인형·피규어' && view.htab === 'items'){
+      var groupCounts = {};
+      list.forEach(function(it){
+        var k = seriesKeyOf(it, it.category) || '__other__';
+        groupCounts[k] = (groupCounts[k] || 0) + 1;
+      });
+      var lastGroup = null, groupedHtml = '';
+      list.forEach(function(it){
+        var k = seriesKeyOf(it, it.category) || '__other__';
+        if(k !== lastGroup){
+          lastGroup = k;
+          var label;
+          if(k === '__other__') label = '🧸 그 밖의 인형·피규어';
+          else {
+            var parts = k.split('|');
+            label = '🎀 ' + (parts[0] === '산리오' ? '산리오' : '치이카와(먼작귀)') + ' · ' + (parts[1] || '시리즈 없음');
+          }
+          groupedHtml += '<li class="series-head">' + esc(label) + ' <span class="n">' + groupCounts[k] + '</span></li>';
+        }
+        groupedHtml += homeCard(it, dups);
+      });
+      elList.innerHTML = groupedHtml;
+    } else {
+      elList.innerHTML = list.map(function(it){ return homeCard(it, dups); }).join('');
+    }
 
     var filterBits = [];
     if(view.status) filterBits.push(view.status === 'soon' ? '유통기한 임박(D-7 이내)' : '상태 「' + STATUS_LABEL[view.status] + '」');
@@ -2454,6 +2572,7 @@
     if(view.hcat === '화장품' && view.hsubtype !== '전체') filterBits.push('종류 「' + view.hsubtype + '」');
     if(view.hbrand !== '전체') filterBits.push('브랜드 「' + view.hbrand + '」');
     if(view.hchar !== '전체') filterBits.push('캐릭터 「' + view.hchar + '」');
+    if(view.hcat === '인형·피규어' && view.hseries !== '전체') filterBits.push('시리즈 「' + (view.hseries === '__none__' ? '시리즈 없음' : view.hseries.split('|')[1]) + '」');
     if(String(view.hq || '').trim()) filterBits.push('검색 「' + String(view.hq).trim() + '」');
     elNote.classList.toggle('show', !!filterBits.length);
     if(filterBits.length) elNoteText.textContent = filterBits.join(' · ') + '만 보고 있어요';
@@ -2488,6 +2607,8 @@
   var elWishEmpty = document.getElementById('wishEmpty');
   var elWishCats = document.getElementById('wishCats');
   var elWishStatus = document.getElementById('wishStatus');
+  var elWishSeries = document.getElementById('wishSeries');
+  var elWishSeriesWrap = document.getElementById('wishSeriesWrap');
 
   function renderWallet(){
     var w = wishCounts();
@@ -2541,6 +2662,10 @@
     return wish.filter(function(it){
       if(view.wstatus !== '전체' && it.status !== view.wstatus) return false;
       if(view.wcat !== '전체' && it.cat !== view.wcat) return false;
+      if(view.wcat === '인형·피규어' && view.wseries !== '전체'){
+        var skey = seriesKeyOf(it, it.cat);
+        if(view.wseries === '__none__' ? !(skey && !seriesOf(it, it.cat)) : skey !== view.wseries) return false;
+      }
       if(!q) return true;
       return [it.name, it.brand, it.detail, it.character, it.memo, it.reason, it.cat].join(' ').toLowerCase().indexOf(q) >= 0;
     }).sort(function(a,b){
@@ -2567,7 +2692,8 @@
     html +=   '<div class="wbody">';
     html +=     '<div class="wtop"><span class="wcat">' + esc(it.cat) + '</span><span class="' + ageCls + '">' + esc(ageText) + '</span></div>';
     html +=     '<h3 class="wname">' + esc(it.name) + '</h3>';
-    var wmeta = [it.brand ? '🏷️ ' + it.brand : '', it.character ? '🧸 ' + it.character : '', it.detail ? '🎨 ' + it.detail : ''].filter(Boolean).join(' · ');
+    var wSeries = seriesOf(it, it.cat);
+    var wmeta = [it.brand ? '🏷️ ' + it.brand : '', it.character ? '🧸 ' + it.character : '', wSeries ? '🎀 ' + wSeries : '', it.detail ? '🎨 ' + it.detail : ''].filter(Boolean).join(' · ');
     if(wmeta) html += '<p class="wmemo">' + esc(wmeta) + '</p>';
     html +=     '<div class="wprice">'
               + (it.price > 0 ? '<span class="price">' + won(it.price) + '</span>' : '<span class="price zero">가격 미정</span>')
@@ -2590,9 +2716,36 @@
     html += '</article>';
     return html;
   }
+  function renderWishSeries(){
+    var show = view.wcat === '인형·피규어';
+    if(elWishSeriesWrap) elWishSeriesWrap.classList.toggle('hidden', !show);
+    if(!show || !elWishSeries) return;
+    var counts = {}, total = 0, none = 0;
+    wish.forEach(function(it){
+      var key = seriesKeyOf(it, it.cat);
+      if(!key) return;
+      total++;
+      if(seriesOf(it, it.cat)) counts[key] = (counts[key] || 0) + 1;
+      else none++;
+    });
+    if(view.wseries !== '전체' && view.wseries !== '__none__' && !counts[view.wseries]) view.wseries = '전체';
+    if(view.wseries === '__none__' && !none) view.wseries = '전체';
+    var keys = Object.keys(counts).sort(function(a,b){
+      return (counts[b] - counts[a]) || a.localeCompare(b, 'ko');
+    });
+    var html = '<button class="chip' + (view.wseries === '전체' ? ' on' : '') + '" data-wseries="전체" type="button">전체 시리즈 <span class="n">' + total + '</span></button>';
+    keys.forEach(function(k){
+      var parts = k.split('|');
+      html += '<button class="chip' + (view.wseries === k ? ' on' : '') + '" data-wseries="' + esc(k) + '" type="button">🎀 '
+        + esc(parts[0] === '산리오' ? '산리오' : '먼작귀') + ' · ' + esc(parts[1]) + ' <span class="n">' + counts[k] + '</span></button>';
+    });
+    if(none) html += '<button class="chip' + (view.wseries === '__none__' ? ' on' : '') + '" data-wseries="__none__" type="button">시리즈 없음 <span class="n">' + none + '</span></button>';
+    elWishSeries.innerHTML = html;
+  }
   function renderWish(){
     renderWallet();
     renderWishCats();
+    renderWishSeries();
     renderWishStatus();
     var sel = document.getElementById('wsort');
     if(sel && sel.value !== view.sort) sel.value = view.sort;
@@ -2803,6 +2956,7 @@
     if(!b) return;
     view.hcat = b.getAttribute('data-hcat');
     view.hsubtype = '전체';
+    view.hseries = '전체';
     saveView();
     render();
   });
@@ -2824,6 +2978,13 @@
     var b = e.target.closest('.chip');
     if(!b) return;
     view.hbrand = b.getAttribute('data-hbrand');
+    saveView();
+    render();
+  });
+  if(elHomeSeries) elHomeSeries.addEventListener('click', function(e){
+    var b = e.target.closest('.chip');
+    if(!b) return;
+    view.hseries = b.getAttribute('data-hseries');
     saveView();
     render();
   });
@@ -2851,6 +3012,7 @@
     view.hsubtype = '전체';
     view.hbrand = '전체';
     view.hchar = '전체';
+    view.hseries = '전체';
     view.hq = '';
     if(elHomeSearch) elHomeSearch.value = '';
     saveView(); render();
@@ -3233,6 +3395,14 @@
     var b = e.target.closest('.chip');
     if(!b) return;
     view.wcat = b.getAttribute('data-wcat');
+    view.wseries = '전체';
+    saveView();
+    render();
+  });
+  if(elWishSeries) elWishSeries.addEventListener('click', function(e){
+    var b = e.target.closest('.chip');
+    if(!b) return;
+    view.wseries = b.getAttribute('data-wseries');
     saveView();
     render();
   });

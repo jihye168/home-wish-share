@@ -6507,5 +6507,17 @@ body[data-gyaru="true"] .stat.on{border:1.5px solid var(--coral)!important;opaci
 body[data-gyaru="true"] .searchbox.open,
 body[data-gyaru="true"] .searchwrap.open{background:var(--card)!important;border:1px solid var(--card-edge)!important}
 </style>
+<style id="card-border-fix-v2">
+/* card-border-fix-v2: 기본 화면(갸루 꺼짐)에서도 캐릭터 상자·히어로·카드·말풍선
+   테두리가 옅어 안 보이는 문제 수정. 테마색을 섞은 1.5px 테두리로 선명하게. */
+body{--card-edge:color-mix(in srgb,var(--coral) 55%,var(--line))}
+.mascot{border:1.5px solid var(--card-edge)!important}
+.hero,.item,.wcard:not(.pass),.mc-card,.mc-row,.wallet{border:1.5px solid var(--card-edge)!important}
+.wcard.pass{border:1.5px solid var(--card-edge)!important}
+.item.cleanup{border-color:var(--warn)!important}
+.bubble{border:1.5px solid var(--card-edge)!important}
+.hero::after{border-bottom-color:var(--card-edge)!important}
+.htabs,.wstatus,.mc-subtabs{border:1.5px solid var(--card-edge)!important}
+</style>
 </body>
 </html>

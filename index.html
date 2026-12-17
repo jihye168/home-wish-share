@@ -5247,5 +5247,46 @@
   render();
 })();
 </script>
+
+<style id="clean-ui-v1">
+/* clean-ui-v1: 기능 유지, 시각적 무게만 정리 */
+.themebar,.charbar,.theme-bar{background:transparent!important;border:none!important;box-shadow:none!important;gap:8px!important;padding-top:10px!important;padding-bottom:6px!important}
+.tlabel,.theme-label,.tmode{display:none!important}
+.chips,.chip-grid{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;gap:6px!important;padding:2px 1px 7px!important;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar,.chip-grid::-webkit-scrollbar{display:none}
+.chips>* ,.chip-grid>*{flex:0 0 auto!important}
+.chip,.mini-chip,.elem-chip{font-weight:600!important;box-shadow:none!important}
+.panel,.card,.hero-card,.nav-card,.mascot-card{box-shadow:0 1px 3px rgba(60,45,30,.05)!important}
+.panel{margin-bottom:16px!important}
+.hint,.sub,.note,.note-s,.filter-label,.mascot-hint,.tagline,.eyebrow,.reading-note{opacity:.72;font-weight:500!important}
+.filter-label{font-size:11.5px!important;margin-top:10px!important;margin-bottom:2px!important}
+button{box-shadow:none}
+.btn,.btn-soft,.tbtn,.theme-btn,.compact-btn,.wardrobe-btn,.char-current,.htab,.nav-btn{font-weight:600!important}
+.mode-emoji{display:none!important}
+.stat-pill,.stat{box-shadow:none!important}
+.list>li,.reading-item{margin-bottom:10px}
+input,select,textarea{box-shadow:none!important}
+</style>
+<script id="clean-ui-v1-js">
+(function(){
+  function strip(btn){
+    if(!btn||btn.dataset.cleanUi)return;
+    var t=(btn.textContent||'').trim();
+    if(t.length<=3||/옷장|설정/.test(t)||btn.hasAttribute('data-theme-pick')||btn.hasAttribute('data-char')){btn.dataset.cleanUi='1';return;}
+    var walker=document.createTreeWalker(btn,NodeFilter.SHOW_TEXT),node;
+    while(node=walker.nextNode()){
+      if(node.nodeValue.trim()){
+        node.nodeValue=node.nodeValue.replace(/^\s*[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u,'');
+        break;
+      }
+    }
+    btn.dataset.cleanUi='1';
+  }
+  function run(){document.querySelectorAll('button').forEach(strip);}
+  run();
+  var timer=null;
+  new MutationObserver(function(){clearTimeout(timer);timer=setTimeout(run,120);}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>

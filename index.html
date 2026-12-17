@@ -518,7 +518,6 @@
     color:var(--ink-soft); border:1px solid var(--line); background:transparent;
   }
   .wst.on{color:#fff; border-color:transparent; background:var(--ink); font-weight:700;}
-  .wst.on[data-wstatus="고민 중"]{background:var(--coral-deep);}
   .wst.on[data-wstatus="찜"]{background:var(--ok);}
   .wst.on[data-wstatus="구매 완료"]{background:#3F8F6B;}
   .wacts{display:flex; gap:4px; margin-top:9px; justify-content:flex-end; flex-wrap:wrap;}
@@ -853,7 +852,7 @@
       </button>
       <button class="mode-btn" data-mode="wish" type="button">
         <span class="mode-emoji">🛍️</span>
-        <span class="mode-txt"><b>위시 보관함</b><small id="modeWishSub">0개 · 고민 중 0원</small></span>
+        <span class="mode-txt"><b>위시 보관함</b><small id="modeWishSub">0개 · 찜 0원</small></span>
         <span class="mode-handle"></span>
       </button>
       <button class="mode-btn" data-mode="mc" type="button">
@@ -918,9 +917,9 @@
 
   <!-- ============ 위시 보관함 ============ -->
   <section id="panelWish" class="panel hidden">
-    <section class="wallet" aria-label="고민 중 예상 금액과 예산">
-      <span class="wallet-tape">고민 중 총 예상 금액</span>
-      <p class="wallet-label">지금 고민 중인 것들을 다 사면</p>
+    <section class="wallet" aria-label="찜 예상 금액과 예산">
+      <span class="wallet-tape">찜 총 예상 금액</span>
+      <p class="wallet-label">지금 찜한 것들을 다 사면</p>
       <p class="wallet-amount" id="sumThink">0<small>원</small></p>
       <div class="bar" id="wBar"><i id="wBarFill"></i></div>
       <div class="wallet-foot">
@@ -931,7 +930,6 @@
         <span id="wNote">예산을 정해 두면 넘칠 때 알려 드려요</span>
       </div>
       <div class="sums">
-        <div class="sum"><b id="wWant">0원</b><span>찜해 둔 것</span></div>
         <div class="sum"><b id="wBought">0원</b><span>산 것</span></div>
         <div class="sum"><b id="wPass">0원</b><span>패스한 것</span></div>
       </div>
@@ -1525,7 +1523,7 @@
   }
   var CONSUMABLE_CATS = ['화장품','생활용품','식품','문구류'];
   var USE_MONTHS = [6,12,18,24];
-  var WSTATUS = ['고민 중','찜','구매 완료','패스'];
+  var WSTATUS = ['찜','구매 완료','패스'];
 
   /* ================= storage keys ================= */
   var K_ORDER = 'share_homeinv_items.order';
@@ -1590,7 +1588,7 @@
       if(typeof v.hseries === 'string') view.hseries = v.hseries;
       if(typeof v.wseries === 'string') view.wseries = v.wseries;
       if(typeof v.hq === 'string') view.hq = v.hq;
-      if(typeof v.wstatus === 'string') view.wstatus = v.wstatus;
+      if(typeof v.wstatus === 'string') view.wstatus = v.wstatus === '고민 중' ? '찜' : v.wstatus;
       if(typeof v.wcat === 'string') view.wcat = (v.wcat === '파우치·가방' || LEGACY_WISH_CAT[v.wcat]) ? '전체' : v.wcat;
       if(typeof v.q === 'string') view.q = v.q;
       if(v.sort === 'new' || v.sort === 'price' || v.sort === 'interest') view.sort = v.sort;
@@ -1701,7 +1699,7 @@
       homeSoon: function(n){ return '뿌르르르~ (기한 임박한 ' + n + '개를 뚫어지게 노려본다)'; },
       homeOk: '츠츠우라우라! ✨ (가득 찬 팬트리를 보며 방방 뛴다)',
       wishEmpty: '하아? (빈 보관함 뚜껑을 열고 갸웃한다)',
-      wishThink: function(n, amt){ return '우라! (고민 중 ' + n + '개, ' + amt + '이라고 팻말을 번쩍 든다)'; },
+      wishThink: function(n, amt){ return '우라! (찜 ' + n + '개, ' + amt + '이라고 팻말을 번쩍 든다)'; },
       wishOver: function(d){ return '하아?! (예산보다 ' + d + ' 넘었다고 눈을 동그랗게 뜬다)'; },
       wishDone: function(n){ return '츠츠우라! (' + n + '개는 팬트리로 옮기자고 손짓한다)'; },
       wishOk: '야하~ (보관함을 정리하고 뿌듯하게 앉아 있다)',
@@ -1719,7 +1717,7 @@
       homeSoon: function(n){ return '으으응... (기한 임박 ' + n + '개를 잊지 않으려고 손등에 적는다)'; },
       homeOk: '와아... (팬트리가 넉넉해서 다행이라고 안도한다)',
       wishEmpty: '으으응... (보관함이 비어 있어서 살짝 아쉬워한다)',
-      wishThink: function(n, amt){ return '와아...! (고민 중 ' + n + '개 ' + amt + '... 3일만 더 생각해 보자)'; },
+      wishThink: function(n, amt){ return '와아...! (찜 ' + n + '개 ' + amt + '... 3일만 더 생각해 보자)'; },
       wishOver: function(d){ return '에엣... (예산보다 ' + d + ' 넘었어... 같이 다시 볼까?)'; },
       wishDone: function(n){ return '와아...! (' + n + '개 샀구나... 팬트리로 조심히 옮기자)'; },
       wishOk: '응...! (목록을 다정하게 다듬는다)',
@@ -1737,7 +1735,7 @@
       homeSoon: function(n){ return '일주일 안에 기한이 끝나는 게 ' + n + '개! 얼른 써버리자!'; },
       homeOk: '완벽해, 팬트리가 넉넉해. 오늘도 정리 끝!',
       wishEmpty: '보관함이 비었네. 사고 싶은 걸 일단 담아 두자!',
-      wishThink: function(n, amt){ return n + '개 고민 중, ' + amt + '. 3일 뒤에도 갖고 싶으면 그때 사자!'; },
+      wishThink: function(n, amt){ return n + '개 찜, ' + amt + '. 3일 뒤에도 갖고 싶으면 그때 사자!'; },
       wishOver: function(d){ return '예산보다 ' + d + ' 넘었어. 하나만 미뤄볼까?'; },
       wishDone: function(n){ return '산 것 ' + n + '개는 내 방으로 옮겨서 재고로 관리하자!'; },
       wishOk: '잘 골랐어. 지금 목록이 딱 좋아!',
@@ -1755,7 +1753,7 @@
       homeSoon: function(n){ return '잠깐~ (기한 임박 ' + n + '개를 느긋하게 읽어 준다)'; },
       homeOk: '좋아, 이 정도면 든든하지~ ✨ (흔족하게 자리에 앉는다)',
       wishEmpty: '흐음~ (빈 보관함을 덮고 천천히 고개를 젓는다)',
-      wishThink: function(n, amt){ return n + '개 고민 중, ' + amt + '. 서두를 것 없지~'; },
+      wishThink: function(n, amt){ return n + '개 찜, ' + amt + '. 서두를 것 없지~'; },
       wishOver: function(d){ return '어이쿠~ (예산보다 ' + d + ' 넘었다며 잔을 다시 집는다)'; },
       wishDone: function(n){ return '좋아~ (' + n + '개는 방으로 들여 놓자고 손짓한다)'; },
       wishOk: '캬아~ (목록을 훑고 흔족하게 웃는다)',
@@ -1773,7 +1771,7 @@
       homeSoon: function(n){ return '기한 임박 ' + n + '개! 얼른 써버리고 새 거 사자~'; },
       homeOk: '봐봐, 팬트리 가득해! 나 귀엽지? ✨',
       wishEmpty: '보관함이 비었네~ 갖고 싶은 거 담아 줘!',
-      wishThink: function(n, amt){ return '고민 중 ' + n + '개, ' + amt + '~ 다 사 주면 안 돼?'; },
+      wishThink: function(n, amt){ return '찜 ' + n + '개, ' + amt + '~ 다 사 주면 안 돼?'; },
       wishOver: function(d){ return '예산보다 ' + d + ' 넘었대~ 그래도 귀여우니까 봐줘!'; },
       wishDone: function(n){ return n + '개 샀어? 봐봐, 내 방으로 옮기자!'; },
       wishOk: '목록 정리 끝! 나 좀 귀엽지? 💜',
@@ -2187,7 +2185,7 @@
       series: String(o.series || '').trim().slice(0, 40),
       interest: Math.min(3, Math.max(1, Math.round(Number(o.interest) || 1))),
       price: Math.max(0, Math.round(Number(o.price) || 0)),
-      status: WSTATUS.indexOf(o.status) >= 0 ? o.status : '고민 중',
+      status: (o.status === '고민 중' || WSTATUS.indexOf(o.status) < 0) ? '찜' : o.status,
       reason: String(o.reason || '').slice(0, 300),
       memo: String(o.memo || '').slice(0, 300),
       photo: typeof o.photo === 'string' ? o.photo : '',
@@ -2225,12 +2223,11 @@
     return null;
   }
   function wishCounts(){
-    var c = {think:0, want:0, done:0, pass:0, thinkAmt:0, amt:{'고민 중':0,'찜':0,'구매 완료':0,'패스':0}};
+    var c = {think:0, want:0, done:0, pass:0, thinkAmt:0, amt:{'찜':0,'구매 완료':0,'패스':0}};
     wish.forEach(function(it){
       var p = Number(it.price) || 0;
       c.amt[it.status] = (c.amt[it.status] || 0) + p;
-      if(it.status === '고민 중'){ c.think++; c.thinkAmt += p; }
-      else if(it.status === '찜') c.want++;
+      if(it.status === '찜'){ c.want++; c.think++; c.thinkAmt += p; }
       else if(it.status === '구매 완료') c.done++;
       else if(it.status === '패스') c.pass++;
     });
@@ -2278,7 +2275,7 @@
     setTxt('fabLabel', view.mode === 'home' ? '＋ 물건 추가' : (view.mode === 'mc' ? '＋ 화장품 추가' : '＋ 담기'));
     setTxt('heroEyebrow', view.mode === 'home' ? '우리 집 팬트리' : (view.mode === 'mc' ? '내 화장대 색조 스튜디오' : '갖고 싶은 것 보관함'));
     setTxt('modeHomeSub', items.length + '개 · 재구매 ' + c.buy + '개');
-    setTxt('modeWishSub', wish.length + '개 · 고민 중 ' + shortWon(w.thinkAmt));
+    setTxt('modeWishSub', wish.length + '개 · 찜 ' + shortWon(w.thinkAmt));
   }
   function renderHero(){
     setTxt('mascotMsg', cheerLine());
@@ -2648,7 +2645,6 @@
   function renderWallet(){
     var w = wishCounts();
     document.getElementById('sumThink').innerHTML = num(w.thinkAmt) + '<small>원</small>';
-    setTxt('wWant', won(w.amt['찜']));
     setTxt('wBought', won(w.amt['구매 완료']));
     setTxt('wPass', won(w.amt['패스']));
     var fill = document.getElementById('wBarFill');
@@ -3601,7 +3597,7 @@
     wEditingId = it ? it.id : null;
     wNameErr.classList.remove('show');
     wDraft = it ? normalizeWish(it) : {
-      id:'', name:'', cat:'인형·피규어', brand:'', detail:'', character:'', series:'', interest:2, price:0, status:'고민 중',
+      id:'', name:'', cat:'인형·피규어', brand:'', detail:'', character:'', series:'', interest:2, price:0, status:'찜',
       reason:'', memo:'', photo:'', url:'', createdAt:Date.now(), updatedAt:Date.now(), movedId:''
     };
     if(!it && prefill){
@@ -3838,7 +3834,7 @@
     var next = normalizeWish({
       id: uid('w'), name: data.name, cat: data.cat || guessWishCat(data.name, data.url),
       brand: data.brand || '', detail: '', character: '', interest: 2,
-      price: data.price || 0, status: '고민 중', reason: '', memo: data.memo || '',
+      price: data.price || 0, status: '찜', reason: '', memo: data.memo || '',
       photo: data.photo || '', url: data.url, createdAt: Date.now(), updatedAt: Date.now()
     });
     wish.push(next);

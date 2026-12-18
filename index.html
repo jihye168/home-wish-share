@@ -1,7 +1,22 @@
 <!DOCTYPE html>
 <html lang="ko" data-wide>
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="preload" href="./fonts/Paperlogy-4Regular.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/Paperlogy-7Bold.woff2" as="font" type="font/woff2" crossorigin><style id="critical-v119">@font-face{font-family:'Paperlogy';src:url('./fonts/Paperlogy-4Regular.woff2') format('woff2');font-weight:100 500;font-style:normal;font-display:swap}@font-face{font-family:'Paperlogy';src:url('./fonts/Paperlogy-7Bold.woff2') format('woff2');font-weight:600 900;font-style:normal;font-display:swap}html{background:var(--pre-bg,#FDF8F0)}body{margin:0;background:var(--pre-bg,#FDF8F0);font-family:'Paperlogy',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}@media (prefers-color-scheme:dark){html{background:var(--pre-bg,#201B17)}body{background:var(--pre-bg,#201B17)}}</style><script>/*flicker-v119: paint saved theme/outfit bg before body renders*/(function(){try{
+var dark=matchMedia('(prefers-color-scheme: dark)').matches;
+var paper={usagi:['#FFFBE6','#211D12'],chiikawa:['#FFF5F8','#23171C'],hachiware:['#F2F9FF','#141E28'],kurimanju:['#FFFAF3','#231A13'],momonga:['#FAF6FF','#1C1726']};
+var gyaru={usagi:['#fff4c2','#241f12'],chiikawa:['#ffe4ef','#2b1a22'],hachiware:['#e1f1ff','#16202c'],kurimanju:['#f6e3ce','#251a13'],momonga:['#e8ddf7','#1f1133']};
+var t=localStorage.getItem('share_home_inv_theme'); if(!paper[t])t='usagi';
+var out=''; try{var m=JSON.parse(localStorage.getItem('share_homeinv_outfit')||'{}'); out=(m&&typeof m==='object')?(m[t]||''):'';}catch(e){}
+var d=new Date(),md=(d.getMonth()+1)*100+d.getDate(),ymd=d.getFullYear()*10000+md;
+if(md===1224||md===1225)out=t+'-xmas';
+else if(md===101||(ymd>=20260216&&ymd<=20260218)||(ymd>=20270206&&ymd<=20270209))out=t+'-hanbok';
+var bg=paper[t][dark?1:0];
+if(/-gyaru$/.test(out))bg=gyaru[t][dark?1:0];
+else if(/-onsen$/.test(out))bg=dark?'#14242C':'#EAF5F7';
+else if(/-hanbok$/.test(out))bg=dark?'#2A1E22':'#FFF8EE';
+else if(/-xmas$/.test(out))bg=dark?'#2A1E20':'#FFF7ED';
+document.documentElement.style.setProperty('--pre-bg',bg);
+}catch(e){}})();</script>
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FDF8F0" media="(prefers-color-scheme: light)">
@@ -7397,7 +7412,7 @@ body[data-xmas="true"]{
   }
 }
 </style>
-<script id="v108-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){});});}</script>
+<script id="v108-sw">if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(function(){});});}</script>
 
 <style id="v116-style">
 :root{color-scheme:light dark}

@@ -2181,12 +2181,9 @@
     /* 착용 이미지가 있는 옷(한복·모몽가 갸루/온천)은 오버레이가 아니라 입은 캐릭터 이미지로 통째로 교체 */
     var hanbokIt = findOutfit(out);
     if(hanbokIt && hanbokIt.worn) charSrc = hanbokIt.worn;
-    /* 우사기(기본·갸루·온천·한복): 긴 귀 때문에 높이 기준 contain에서 몸이 작아 보여 몸 너비 기준으로 확대(귀 잘림 방지 위해 박스 overflow 해제) */
-    var wornScale = (currentTheme === 'usagi') ? 'transform:scale(' + ((hanbokIt && hanbokIt.id === 'usagi-onsen') ? '1.11' : '1.15') + ');transform-origin:50% 100%;' : '';
-    if(wornScale) box.style.setProperty('overflow','visible','important'); else box.style.removeProperty('overflow');
 
 
-    box.innerHTML = '<img class="mbase" src="' + charSrc + '" alt="' + esc(meta.name) + ' 마스코트" style="position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:1;visibility:visible;' + wornScale + '" '
+    box.innerHTML = '<img class="mbase" src="' + charSrc + '" alt="' + esc(meta.name) + ' 마스코트" style="position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;opacity:1;visibility:visible;" '
       + baseStyle + '>' + layer;
   }
 

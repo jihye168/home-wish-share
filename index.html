@@ -7306,5 +7306,11 @@ body[data-hanbok="true"]{
   setTimeout(function(){document.body.appendChild(veil);go.focus();},600);
 }catch(e){}})();
 </script>
+<style>
+/* usagi-grow-v102: 우사기만 상자를 8% 키우고 이미지를 아래쪽에 붙여
+   캐릭터는 약 5% 커지되 귀 끝과 상자 사이에 여백이 남는다. 귀를 자르거나 상자 밖으로 내보내지 않는다. */
+body[data-theme="usagi"] .hero .mascot{width:130px!important;height:130px!important}
+body[data-theme="usagi"] .mascot .mbase{top:3%!important;height:97%!important}
+</style>
 </body>
 </html>

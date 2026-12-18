@@ -2046,10 +2046,13 @@
   }
   function saveOutfit(){ lsSet(K_OUTFIT, JSON.stringify(outfitMap)); }
 
-  /* 갸루 교복을 입고 있으면 body[data-gyaru="true"]로 호피 배경을 켭니다. */
+  /* 갸루 교복은 호피 배경, 온천 세트는 나무·파랑 테마를 켭니다. 벗으면 원래 테마로 돌아갑니다. */
   function applyGyaru(){
-    if(/-gyaru$/.test(outfitFor(currentTheme))) document.body.setAttribute('data-gyaru', 'true');
+    var out = outfitFor(currentTheme);
+    if(/-gyaru$/.test(out)) document.body.setAttribute('data-gyaru', 'true');
     else document.body.removeAttribute('data-gyaru');
+    if(/-onsen$/.test(out)) document.body.setAttribute('data-onsen', 'true');
+    else document.body.removeAttribute('data-onsen');
   }
 
   function applyTheme(t, persist){
@@ -6395,6 +6398,23 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .fab{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 #appsHomeBtn{bottom:calc(160px + env(safe-area-inset-bottom))!important}
 
+/* v75 온천 세트 테마: 따뜻한 나무색 + 온천 파랑 */
+body[data-onsen="true"]{
+  --paper:#EAF5F7; --paper-2:#DCEFF5; --card:#FFFBF3; --line:#CFE3E6;
+  --ink:#433126; --ink-soft:#7D6A58; --ink-faint:#A08B76;
+  --coral:#4A90C4; --coral-soft:#DCEFF5; --coral-deep:#2F6F9F;
+  --card-edge:color-mix(in srgb,var(--coral) 42%,var(--line));
+  background-color:var(--paper)!important;
+  background-image:radial-gradient(circle,rgba(74,144,196,.14) 2px,transparent 2.6px)!important;
+  background-size:28px 28px!important;background-repeat:repeat!important;background-attachment:fixed!important;
+}
+@media (prefers-color-scheme:dark){
+  body[data-onsen="true"]{
+    --paper:#14242C; --paper-2:#24485C; --card:#1E3039; --line:#35505C;
+    --ink:#F3EADF; --ink-soft:#B8C5C2; --ink-faint:#8FA3A0;
+    --coral:#7FC3E8; --coral-soft:#24485C; --coral-deep:#A8D8F2;
+  }
+}
 </style>
 <script id="ui-consolidated-v67-js">
 /* formerly clean-ui-v1-js */

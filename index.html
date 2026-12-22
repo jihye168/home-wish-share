@@ -1977,12 +1977,15 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   ];
   var UNITS = ['개','병','통','봉','팩','박스','세트'];
    
-  var LEGACY_WISH_CAT = {'굿즈/인형':'인형·피규어','뷰티':'화장품','데스크테리어':'소품·굿즈','가구/이사':'기타','의류/잡화':'의류·잡화'};
+  var LEGACY_WISH_CAT = {'굿즈/인형':'인형·피규어','뷰티':'화장품','데스크테리어':'소품·굿즈','가구/이사':'기타','의류/잡화':'옷'};
 
    
-  var HOME_CATS = ['화장품','향수·바디','인형·피규어','소품·굿즈','문구류','책·문구','파우치','가방','전자기기·주변기기','충전·케이블','전자기기·케이블','생활용품','주방·생활용품','욕실','식품','의류·잡화','옷','신발','기타','미분류'];
-  var HOME_CAT_EMOJI = {'화장품':'💄','향수·바디':'🧴','인형·피규어':'🧸','소품·굿즈':'🎀','문구류':'✏️','책·문구':'📚','파우치':'👝','가방':'🎒','전자기기·주변기기':'🎧','충전·케이블':'🔌','전자기기·케이블':'💻','생활용품':'🧺','주방·생활용품':'🍳','욕실':'🛁','식품':'🍚','의류·잡화':'👗','옷':'👕','신발':'👟','기타':'📦','미분류':'❔'};
-  var HOME_CAT_ZONE = {'화장품':'vanity','향수·바디':'vanity','인형·피규어':'desk','소품·굿즈':'desk','문구류':'desk','책·문구':'desk','파우치':'desk','가방':'desk','전자기기·주변기기':'desk','충전·케이블':'desk','전자기기·케이블':'desk','생활용품':'bath','주방·생활용품':'kitchen','욕실':'bath','식품':'kitchen','의류·잡화':'desk','옷':'desk','신발':'desk','기타':'desk','미분류':'desk'};
+  var HOME_CATS = ['화장품','향수·바디','인형·피규어','소품·굿즈','책·문구','파우치','가방','전자기기·케이블','주방·생활용품','욕실','식품','옷','신발','기타','미분류'];
+  var HOME_CAT_EMOJI = {'화장품':'💄','향수·바디':'🧴','인형·피규어':'🧸','소품·굿즈':'🎀','책·문구':'📚','파우치':'👝','가방':'🎒','전자기기·케이블':'💻','주방·생활용품':'🍳','욕실':'🛁','식품':'🍚','옷':'👕','신발':'👟','기타':'📦','미분류':'❔'};
+  var HOME_CAT_ZONE = {'화장품':'vanity','향수·바디':'vanity','인형·피규어':'desk','소품·굿즈':'desk','책·문구':'desk','파우치':'desk','가방':'desk','전자기기·케이블':'desk','주방·생활용품':'kitchen','욕실':'bath','식품':'kitchen','옷':'desk','신발':'desk','기타':'desk','미분류':'desk'};
+  /* v237 카테고리 마이그레이션: 옛 카테고리 물건을 새 카테고리로 옮긴다(멱등) */
+  var CAT_MIGRATION = {'의류·잡화':'옷','문구류':'책·문구','전자기기·주변기기':'전자기기·케이블','충전·케이블':'전자기기·케이블','생활용품':'주방·생활용품'};
+  function migrateCat(c){ return CAT_MIGRATION[c] || c; }
   var DISPOSITIONS = ['유지','고민 중','중복','버릴 예정','나눔·판매 예정'];
   var FIGURE_BRANDS = ['산리오','치이카와(먼작귀)','다마고치'];
   var BAG_BRANDS = ['잔스포츠'];
@@ -2202,7 +2205,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       return '<option value="' + esc(s) + '"></option>';
     }).join('');
   }
-  var CONSUMABLE_CATS = ['화장품','향수·바디','생활용품','주방·생활용품','욕실','식품','문구류','책·문구'];
+  var CONSUMABLE_CATS = ['화장품','향수·바디','주방·생활용품','욕실','식품','책·문구'];
   var USE_MONTHS = [6,12,18,24];
   var WSTATUS = ['찜','구매 완료','패스'];
 
@@ -2262,7 +2265,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       if(v.htab === 'items' || v.htab === 'buy' || v.htab === 'cleanup') view.htab = v.htab;
       if(typeof v.zone === 'string') view.zone = v.zone;
       if(v.status === 'plenty' || v.status === 'low' || v.status === 'out' || v.status === 'soon' || v.status === null) view.status = v.status;
-      if(typeof v.hcat === 'string') view.hcat = v.hcat === '파우치·가방' ? '전체' : v.hcat;
+      if(typeof v.hcat === 'string') view.hcat = v.hcat === '파우치·가방' ? '전체' : migrateCat(v.hcat);
       if(typeof v.hsubtype === 'string') view.hsubtype = v.hsubtype;
       if(typeof v.hseason === 'string') view.hseason = v.hseason;
       if(typeof v.hcolor === 'string') view.hcolor = v.hcolor;
@@ -2275,7 +2278,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       if(typeof v.wseries === 'string') view.wseries = v.wseries;
       if(typeof v.hq === 'string') view.hq = v.hq;
       if(typeof v.wstatus === 'string') view.wstatus = v.wstatus === '고민 중' ? '찜' : v.wstatus;
-      if(typeof v.wcat === 'string') view.wcat = (v.wcat === '파우치·가방' || LEGACY_WISH_CAT[v.wcat]) ? '전체' : v.wcat;
+      if(typeof v.wcat === 'string') view.wcat = (v.wcat === '파우치·가방' || LEGACY_WISH_CAT[v.wcat]) ? '전체' : migrateCat(v.wcat);
       if(typeof v.q === 'string') view.q = v.q;
       if(v.sort === 'new' || v.sort === 'price' || v.sort === 'interest') view.sort = v.sort;
     }
@@ -2685,7 +2688,8 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function normalizeWishCat(o){
     o = o || {};
     if(o.cat === '파우치·가방') return isBagItem(o) ? '가방' : '파우치';
-    if(HOME_CATS.indexOf(o.cat) >= 0) return o.cat;
+    var migratedCat = migrateCat(o.cat);
+    if(HOME_CATS.indexOf(migratedCat) >= 0) return migratedCat;
     if(LEGACY_WISH_CAT[o.cat]) return LEGACY_WISH_CAT[o.cat];
     return '기타';
   }
@@ -2723,20 +2727,21 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function inferHomeCategory(o, zone){
     var alias = {'뷰티':'화장품','굿즈/인형':'인형·피규어','데스크테리어':'소품·굿즈'};
     if(o.category === '파우치·가방') return isBagItem(o) ? '가방' : '파우치';
-    if(HOME_CATS.indexOf(o.category) >= 0) return o.category;
+    var migratedCat = migrateCat(o.category);
+    if(HOME_CATS.indexOf(migratedCat) >= 0) return migratedCat;
     if(alias[o.category]) return alias[o.category];
     var text = [o.name, o.brand, o.detail, o.memo].join(' ').toLowerCase();
     function has(words){ return words.some(function(w){ return text.indexOf(w) >= 0; }); }
-    if(has(['충전 케이블','충전케이블','케이블','어댑터','충전기','usb','type-c','c타입','라이트닝'])) return '충전·케이블';
+    if(has(['충전 케이블','충전케이블','케이블','어댑터','충전기','usb','type-c','c타입','라이트닝'])) return '전자기기·케이블';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';
     if(has(['향수','바디로션','바디워시','바디미스트','바디크림','핸드크림'])) return '향수·바디';
     if(has(['립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','아이섀도우'])) return '화장품';
     if(has(['책','소설','만화','그림책','문제집'])) return '책·문구';
-    if(has(['필통','노트','펜','연필','지우개','스티커','마스킹','문구','다이어리','메모지'])) return '문구류';
+    if(has(['필통','노트','펜','연필','지우개','스티커','마스킹','문구','다이어리','메모지'])) return '책·문구';
     if(has(['키링','아크릴','뱃지','배지','굿즈'])) return '소품·굿즈';
     if(isBagItem(o)) return '가방';
     if(has(['파우치'])) return '파우치';
-    if(has(['이어폰','헤드폰','키보드','마우스','모니터','노트북','태블릿','휴대폰','전자기기','스피커'])) return '전자기기·주변기기';
+    if(has(['이어폰','헤드폰','키보드','마우스','모니터','노트북','태블릿','휴대폰','전자기기','스피커'])) return '전자기기·케이블';
     if(has(['소품','데스크테리어'])) return '소품·굿즈';
     if(has(['운동화','신발','부츠','샌들','슬리퍼','구두'])) return '신발';
     if(has(['프라이팬','냄비','식기','접시','컵','수저','주방'])) return '주방·생활용품';
@@ -2745,7 +2750,8 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     if(has(['쌀','라면','과자','음료','생수','식품','커피'])) return '식품';
     if(zone === 'vanity') return '화장품';
     if(zone === 'kitchen') return '식품';
-    if(zone === 'bath' || zone === 'meds') return '생활용품';
+    if(zone === 'bath') return '욕실';
+    if(zone === 'meds') return '주방·생활용품';
     return '기타';
   }
   function inferFigureBrand(o, category){
@@ -2802,7 +2808,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     var seen = {};
     order.forEach(function(id){
       var it = readJSON(K_ITEM(id), null);
-      if(it && it.id && !seen[it.id]){ seen[it.id] = true; items.push(normalizeHome(it)); }
+      if(it && it.id && !seen[it.id]){ seen[it.id] = true; var normIt = normalizeHome(it); items.push(normIt); if(normIt.category !== it.category) saveHomeItem(normIt); }
     });
      
     var recovered = [];
@@ -2811,7 +2817,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
         var k = localStorage.key(i);
         if(!k || k.indexOf('share_homeinv_items.') !== 0 || k === K_ORDER) continue;
         var raw = readJSON(k, null);
-        if(raw && raw.id && !seen[raw.id]){ seen[raw.id] = true; recovered.push(normalizeHome(raw)); }
+        if(raw && raw.id && !seen[raw.id]){ seen[raw.id] = true; var normRaw = normalizeHome(raw); recovered.push(normRaw); if(normRaw.category !== raw.category) saveHomeItem(normRaw); }
       }
     }catch(e){}
     recovered.sort(function(a,b){ return (a.created||0) - (b.created||0); });
@@ -2952,14 +2958,14 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     var seenW = {};
     ids.forEach(function(id){
       var it = readJSON(K_WITEM(id), null);
-      if(it && it.id && !seenW[it.id]){ seenW[it.id] = true; wish.push(normalizeWish(it)); }
+      if(it && it.id && !seenW[it.id]){ seenW[it.id] = true; var normW = normalizeWish(it); wish.push(normW); if(normW.cat !== it.cat) saveWishItem(normW); }
     });
     try{
       for(var i=0;i<localStorage.length;i++){
         var k = localStorage.key(i);
         if(!k || k.indexOf('share_wishlist_item:') !== 0) continue;
         var raw = readJSON(k, null);
-        if(raw && raw.id && !seenW[raw.id]){ seenW[raw.id] = true; wish.push(normalizeWish(raw)); }
+        if(raw && raw.id && !seenW[raw.id]){ seenW[raw.id] = true; var normWRaw = normalizeWish(raw); wish.push(normWRaw); if(normWRaw.cat !== raw.cat) saveWishItem(normWRaw); }
       }
     }catch(e){}
     wishBudget = Math.max(0, Math.round(Number(lsGet(K_WBUDGET)) || 0));
@@ -3266,7 +3272,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function addGuideSamples(){
     if(!GUIDE_KEY) return;
     var samples = [
-      normalizeHome({id:uid('i'), name:'(샘플) 텀블러', category:'생활용품', zone:'desk',
+      normalizeHome({id:uid('i'), name:'(샘플) 텀블러', category:'주방·생활용품', zone:'desk',
         detail:'흰색', qty:1, unit:'개', low:0, memo:'샘플이에요. 필요 없으면 삭제해 주세요.',
         created:nextCreated()}),
       normalizeHome({id:uid('i'), name:'(샘플) 파우치', category:'파우치', zone:'desk',
@@ -3950,7 +3956,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
         sub = '중복 가능 항목이나 고민 중·버릴 예정으로 표시한 물건이 생기면 여기 모여요.';
       } else if(items.length === 0){
         title = '아직 담긴 물건이 없어요';
-        sub = '＋ 물건 추가로 화장품, 인형·피규어, 문구류부터 하나씩 채워 보세요.';
+        sub = '＋ 물건 추가로 화장품, 인형·피규어, 책·문구부터 하나씩 채워 보세요.';
       } else if(String(view.hq || '').trim()){
         title = '「' + esc(String(view.hq).trim()) + '」 검색 결과가 없어요';
         sub = '띄어쓰기로 나눠 넣으면 모두 들어간 물건만 보여요. 카테고리·브랜드 필터가 걸려 있으면 함께 확인해 보세요.';
@@ -4698,14 +4704,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       '화장품':['예) 벨벳 립 틴트','예) 롬앤','예) 06호 피그피그 · 쿨톤 로즈','예) 화장대 첫째 서랍'],
       '인형·피규어':['예) 우사기 마스코트','산리오·치이카와(먼작귀)·다마고치','예) 노란색','예) 책상 선반'],
       '소품·굿즈':['예) 쿠로미 아크릴 키링','산리오·치이카와(먼작귀)·다마고치','예) 보라색','예) 데스크 보드'],
-      '문구류':['예) 젤펜','예) 무인양품','예) 검정','예) 책상 서랍'],
       '파우치':['예) 메이크업 파우치','예) 산리오','예) 분홍','예) 옷장 선반'],
       '가방':['예) 데일리 백팩','예) 잔스포츠','모델·색상·용량 (예: 데일리 트렌짓 · 블랙 · 34L)','예) 옷장 옆 걸이'],
-      '전자기기·주변기기':['예) 무선 이어폰','예) 애플','예) 화이트','예) 책상 위'],
-      '충전·케이블':['예) USB-C 충전 케이블','예) 애플','예) 흰색','예) 케이블 파우치'],
-      '생활용품':['예) 물티슈','예) 브랜드명','예) 컬러','예) 욕실 선반'],
       '식품':['예) 생수 묶음','예) 브랜드명','예) 컬러','예) 주방 팬트리'],
-      '의류·잡화':['예) 양말','예) 브랜드명','예) 흰색','예) 옷장 서랍'],
       '옷':['예) 흰 티셔츠','예) 브랜드명','예) 흰색','예) 옷장'],
       '신발':['예) 운동화','예) 브랜드명','예) 흰색','예) 신발장'],
       '책·문구':['예) 소설책','예) 출판사','예) 컬러','예) 책장'],
@@ -5506,7 +5507,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     if(has(['메이크업','화장','립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','makeup','oliveyoung','올리브영'])) return '화장품';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';
     if(has(['키링','아크릴','뱃지','배지','굿즈'])) return '소품·굿즈';
-    if(has(['키보드','마우스','모니터','이어폰','헤드폰','전자기기'])) return '전자기기·주변기기';
+    if(has(['키보드','마우스','모니터','이어폰','헤드폰','전자기기'])) return '전자기기·케이블';
     if(has(['파우치'])) return '파우치';
     if(has(['가방','백팩','토트','크로스백','숄더백'])) return '가방';
     if(has(['운동화','신발','부츠','샌들','구두'])) return '신발';

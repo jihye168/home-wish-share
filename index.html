@@ -1985,7 +1985,22 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var HOME_CAT_ZONE = {'화장품':'vanity','향수·바디':'vanity','인형·피규어':'desk','소품·굿즈':'desk','책·문구':'desk','파우치':'desk','가방':'desk','전자기기·케이블':'desk','주방·생활용품':'kitchen','욕실':'bath','식품':'kitchen','옷':'desk','신발':'desk','기타':'desk','미분류':'desk'};
   /* v237 카테고리 마이그레이션: 옛 카테고리 물건을 새 카테고리로 옮긴다(멱등) */
   var CAT_MIGRATION = {'의류·잡화':'옷','문구류':'책·문구','전자기기·주변기기':'전자기기·케이블','충전·케이블':'전자기기·케이블','생활용품':'주방·생활용품'};
-  function migrateCat(c){ return CAT_MIGRATION[c] || c; }
+  /* 카테고리 상한 12개(미분류 제외 목표): 새 카테고리를 추가할 때는 먼저 삭제·합병 후보를 정한다.
+     자동 이동 경계: 이름으로 분명한 것만 옮기고, 헷갈리는 옛 카테고리 물건은 미분류로 보내 직접 고르게 한다. */
+  var HOME_CAT_LIMIT = 12;
+  function migrateCat(c, o){
+    if(o && c === '의류·잡화'){
+      var t1 = [o.name, o.detail, o.memo].join(' ');
+      return /옷|티셔츠|셔츠|니트|후드|바지|치마|반바지|원피스|코트|패딩|가디건|잠옷|속옷|양말/.test(t1) ? '옷' : '미분류';
+    }
+    if(o && c === '생활용품'){
+      var t2 = [o.name, o.detail, o.memo].join(' ');
+      if(/샤워|욕실|수건|칫솔|치약|샴푸|비누/.test(t2)) return '욕실';
+      if(/프라이팬|냄비|식기|접시|컵|수저|주방|물티슈|휴지/.test(t2)) return '주방·생활용품';
+      return '미분류';
+    }
+    return CAT_MIGRATION[c] || c;
+  }
   var DISPOSITIONS = ['유지','고민 중','중복','버릴 예정','나눔·판매 예정'];
   var FIGURE_BRANDS = ['산리오','치이카와(먼작귀)','다마고치'];
   var BAG_BRANDS = ['잔스포츠'];
@@ -2688,7 +2703,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function normalizeWishCat(o){
     o = o || {};
     if(o.cat === '파우치·가방') return isBagItem(o) ? '가방' : '파우치';
-    var migratedCat = migrateCat(o.cat);
+    var careTextW = [o.name, o.detail, o.memo].join(' ');
+    if((o.cat === '향수·바디' || o.cat === '욕실') && ['핸드크림','핸드케어','립밤','립케어','립 마스크','립마스크','네일케어','큐티클'].some(function(w){ return careTextW.indexOf(w) >= 0; })) return '화장품';
+    var migratedCat = migrateCat(o.cat, o);
     if(HOME_CATS.indexOf(migratedCat) >= 0) return migratedCat;
     if(LEGACY_WISH_CAT[o.cat]) return LEGACY_WISH_CAT[o.cat];
     return '기타';
@@ -2727,14 +2744,17 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function inferHomeCategory(o, zone){
     var alias = {'뷰티':'화장품','굿즈/인형':'인형·피규어','데스크테리어':'소품·굿즈'};
     if(o.category === '파우치·가방') return isBagItem(o) ? '가방' : '파우치';
-    var migratedCat = migrateCat(o.category);
+    var careText = [o.name, o.detail, o.memo].join(' ');
+    if((o.category === '향수·바디' || o.category === '욕실') && ['핸드크림','핸드케어','립밤','립케어','립 마스크','립마스크','네일케어','큐티클'].some(function(w){ return careText.indexOf(w) >= 0; })) return '화장품';
+    var migratedCat = migrateCat(o.category, o);
     if(HOME_CATS.indexOf(migratedCat) >= 0) return migratedCat;
     if(alias[o.category]) return alias[o.category];
     var text = [o.name, o.brand, o.detail, o.memo].join(' ').toLowerCase();
     function has(words){ return words.some(function(w){ return text.indexOf(w) >= 0; }); }
     if(has(['충전 케이블','충전케이블','케이블','어댑터','충전기','usb','type-c','c타입','라이트닝'])) return '전자기기·케이블';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';
-    if(has(['향수','바디로션','바디워시','바디미스트','바디크림','핸드크림'])) return '향수·바디';
+    if(has(['핸드크림','핸드케어','립밤','립케어','립 마스크','립마스크','네일케어','큐티클'])) return '화장품';
+    if(has(['향수','바디로션','바디워시','바디미스트','바디크림'])) return '향수·바디';
     if(has(['립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','아이섀도우'])) return '화장품';
     if(has(['책','소설','만화','그림책','문제집'])) return '책·문구';
     if(has(['필통','노트','펜','연필','지우개','스티커','마스킹','문구','다이어리','메모지'])) return '책·문구';
@@ -5503,6 +5523,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function guessWishCat(name, url){
     var text = (String(name || '') + ' ' + String(url || '')).toLowerCase();
     function has(words){ return words.some(function(w){ return text.indexOf(w) >= 0; }); }
+    if(has(['핸드크림','핸드케어','립밤','립케어','립 마스크','립마스크','네일케어','큐티클'])) return '화장품';
     if(has(['향수','바디로션','바디워시','바디미스트'])) return '향수·바디';
     if(has(['메이크업','화장','립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','makeup','oliveyoung','올리브영'])) return '화장품';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';

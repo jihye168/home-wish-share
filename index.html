@@ -1338,8 +1338,20 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     <div class="filter-label">카테고리</div>
     <div class="chips compact" id="homeCats"></div>
     <div id="homeSubtypeWrap" class="hidden">
-      <div class="filter-label">화장품 종류</div>
+      <div class="filter-label" id="homeSubtypeLabel">화장품 종류</div>
       <div class="chips compact" id="homeSubtypes"></div>
+    </div>
+    <div id="homeSeasonWrap" class="hidden">
+      <div class="filter-label">계절</div>
+      <div class="chips compact" id="homeSeasons"></div>
+    </div>
+    <div id="homeColorWrap" class="hidden">
+      <div class="filter-label">색</div>
+      <div class="chips compact" id="homeColors"></div>
+    </div>
+    <div id="homeTagWrap" class="hidden">
+      <div class="filter-label">태그</div>
+      <div class="chips compact" id="homeTags"></div>
     </div>
     <div id="homeBrandWrap" class="hidden">
       <div class="filter-label">브랜드</div>
@@ -1508,7 +1520,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       <div class="dup-warn" id="fDupWarn" role="status"></div>
     </div>
     <div class="field">
-      <label for="f_category">카테고리</label>
+      <label for="f_category">카테고리 (선택)</label>
       <select id="f_category"></select>
       <div class="hint">카테고리를 고르면 어울리는 구역을 먼저 골라 드려요. 구역은 아래에서 바꿀 수 있어요.</div>
     </div>
@@ -1570,6 +1582,27 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
         <div class="pick" id="f_cosmetic_subtype" aria-label="화장품 종류 빠른 선택"></div>
         <input type="text" id="f_cosmetic_subtype_custom" maxlength="30" placeholder="직접 입력도 돼요 (예) 립세럼" autocomplete="off" style="margin-top:6px">
       </div>
+    </div>
+    <div id="f_cloth_fields" class="hidden">
+      <div class="field">
+        <span class="flabel">옷 종류 (선택)</span>
+        <div class="pick" id="f_cloth_subtype" aria-label="옷 종류 빠른 선택"></div>
+      </div>
+      <div class="field">
+        <span class="flabel">계절 태그 (선택, 여러 개 가능)</span>
+        <div class="pick" id="f_seasons" aria-label="계절 태그 선택"></div>
+      </div>
+      <div class="field">
+        <span class="flabel">색 태그 (선택)</span>
+        <div class="pick" id="f_colors" aria-label="색 태그 빠른 선택"></div>
+        <div class="hint">누르면 위 컬러 칸에 들어가요. 직접 적어도 색 필터에 잡혀요.</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="f_tags">태그 (선택)</label>
+      <input type="text" id="f_tags" maxlength="200" placeholder="예) 데일리, 선물, 여름휴가 (쉼표로 나눠요)" autocomplete="off">
+      <div class="pick brand-picks hidden" id="f_tag_suggest" aria-label="태그 추천"></div>
+      <div class="hint">이름만 적고 저장해도 돼요. 카테고리·종류·태그는 나중에 수정에서 채울 수 있어요.</div>
     </div>
     <div class="field">
       <span class="flabel">정리 상태</span>
@@ -1947,9 +1980,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var LEGACY_WISH_CAT = {'굿즈/인형':'인형·피규어','뷰티':'화장품','데스크테리어':'소품·굿즈','가구/이사':'기타','의류/잡화':'의류·잡화'};
 
    
-  var HOME_CATS = ['화장품','인형·피규어','소품·굿즈','문구류','파우치','가방','전자기기·주변기기','충전·케이블','생활용품','식품','의류·잡화','기타'];
-  var HOME_CAT_EMOJI = {'화장품':'💄','인형·피규어':'🧸','소품·굿즈':'🎀','문구류':'✏️','파우치':'👝','가방':'🎒','전자기기·주변기기':'🎧','충전·케이블':'🔌','생활용품':'🧺','식품':'🍚','의류·잡화':'👗','기타':'📦'};
-  var HOME_CAT_ZONE = {'화장품':'vanity','인형·피규어':'desk','소품·굿즈':'desk','문구류':'desk','파우치':'desk','가방':'desk','전자기기·주변기기':'desk','충전·케이블':'desk','생활용품':'bath','식품':'kitchen','의류·잡화':'desk','기타':'desk'};
+  var HOME_CATS = ['화장품','향수·바디','인형·피규어','소품·굿즈','문구류','책·문구','파우치','가방','전자기기·주변기기','충전·케이블','전자기기·케이블','생활용품','주방·생활용품','욕실','식품','의류·잡화','옷','신발','기타','미분류'];
+  var HOME_CAT_EMOJI = {'화장품':'💄','향수·바디':'🧴','인형·피규어':'🧸','소품·굿즈':'🎀','문구류':'✏️','책·문구':'📚','파우치':'👝','가방':'🎒','전자기기·주변기기':'🎧','충전·케이블':'🔌','전자기기·케이블':'💻','생활용품':'🧺','주방·생활용품':'🍳','욕실':'🛁','식품':'🍚','의류·잡화':'👗','옷':'👕','신발':'👟','기타':'📦','미분류':'❔'};
+  var HOME_CAT_ZONE = {'화장품':'vanity','향수·바디':'vanity','인형·피규어':'desk','소품·굿즈':'desk','문구류':'desk','책·문구':'desk','파우치':'desk','가방':'desk','전자기기·주변기기':'desk','충전·케이블':'desk','전자기기·케이블':'desk','생활용품':'bath','주방·생활용품':'kitchen','욕실':'bath','식품':'kitchen','의류·잡화':'desk','옷':'desk','신발':'desk','기타':'desk','미분류':'desk'};
   var DISPOSITIONS = ['유지','고민 중','중복','버릴 예정','나눔·판매 예정'];
   var FIGURE_BRANDS = ['산리오','치이카와(먼작귀)','다마고치'];
   var BAG_BRANDS = ['잔스포츠'];
@@ -1957,6 +1990,32 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
    
   var COSMETIC_SUBTYPES = ['하이라이터','블러셔','아이섀도','아이라이너','아이브로우','마스카라','속눈썹','애교살·펜슬','컨투어·쉐이딩','베이스','컨실러','파우더','프라이머','립글로스','립틴트','립밤','립스틱','스킨케어','기타'];
   var BAG_PRESETS = ['초경량 기본형','장시간 외출','날씨 안 좋음','겨울','하루 종일','장시간 실속형','상시 휴대'];
+  var CLOTH_SUBTYPES = ['상의','하의','원피스·세트','아우터','잠옷·홈웨어','속옷·양말'];
+  var CLOTH_SUBTYPE_EXAMPLES = {'상의':'티셔츠·셔츠·니트·후드','하의':'바지·치마·반바지','원피스·세트':'원피스·투피스','아우터':'코트·패딩·가디건','잠옷·홈웨어':'잠옷·홈웨어','속옷·양말':'속옷·양말'};
+  var SEASON_TAGS = ['봄','여름','가을','겨울','사계절'];
+  var COLOR_TAGS = ['흰색','검정','회색','베이지','갈색','분홍','빨강','주황','노랑','초록','파랑','남색','보라','민트','하늘색'];
+  var COLOR_SYNONYMS = {'흰색':['흰색','화이트','흰'],'검정':['검정','블랙','검은'],'회색':['회색','그레이'],'베이지':['베이지','크림'],'갈색':['갈색','브라운'],'분홍':['분홍','핑크'],'빨강':['빨강','레드'],'주황':['주황','오렌지'],'노랑':['노랑','옐로'],'초록':['초록','그린'],'파랑':['파랑','블루'],'남색':['남색','네이비'],'보라':['보라','퍼플','라벤더'],'민트':['민트'],'하늘색':['하늘색','스카이']};
+  function normalizeSeasons(v){
+    var list = Array.isArray(v) ? v : (typeof v === 'string' ? v.split(/[,·\/\s]+/) : []);
+    var picked = {};
+    list.forEach(function(x){ var s = String(x || '').trim(); if(SEASON_TAGS.indexOf(s) >= 0) picked[s] = true; });
+    return SEASON_TAGS.filter(function(s){ return picked[s]; });
+  }
+  function normalizeTags(v){
+    var list = Array.isArray(v) ? v : (typeof v === 'string' ? v.split(/[,#]+/) : []);
+    var seen = {}, out = [];
+    list.forEach(function(x){
+      var s = String(x || '').trim().replace(/^#+/, '').slice(0, 30);
+      if(s && !seen[s]){ seen[s] = true; out.push(s); }
+    });
+    return out.slice(0, 20);
+  }
+  function colorsOfItem(it){
+    var text = String((it && it.detail) || '');
+    return COLOR_TAGS.filter(function(c){
+      return (COLOR_SYNONYMS[c] || [c]).some(function(w){ return text.indexOf(w) >= 0; });
+    });
+  }
   var CHARACTERS = {
     '산리오': ['헬로키티','마이멜로디','쿠로미','시나모롤','폼폼푸린','포차코','한교동','턱시도샘','배드바츠마루','케로케로케로피','리틀트윈스타','코기뮹','위시미멜','우사하나','마이스위트피아노','구데타마','아히루노페클'],
     '치이카와(먼작귀)': ['치이카와','하치와레','우사기','쿠리만쥬','모몽가','랏코','시사','카니','후루혼야','아노코']
@@ -2143,7 +2202,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       return '<option value="' + esc(s) + '"></option>';
     }).join('');
   }
-  var CONSUMABLE_CATS = ['화장품','생활용품','식품','문구류'];
+  var CONSUMABLE_CATS = ['화장품','향수·바디','생활용품','주방·생활용품','욕실','식품','문구류','책·문구'];
   var USE_MONTHS = [6,12,18,24];
   var WSTATUS = ['찜','구매 완료','패스'];
 
@@ -2193,7 +2252,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var extraQuote = null;
 
   var view = { mode:'home', htab:'items', zone:'all', status:null,
-               hcat:'전체', hsubtype:'전체', hbrand:'전체', hchar:'전체', hseries:'전체', hq:'',
+               hcat:'전체', hsubtype:'전체', hseason:'전체', hcolor:'전체', htag:'전체', hbrand:'전체', hchar:'전체', hseries:'전체', hq:'',
                wstatus:'전체', wcat:'전체', wbrand:'전체', wchar:'전체', wseries:'전체', q:'', sort:'new' };
   (function loadView(){
     var raw = ssGet(K_VIEW), v = null;
@@ -2205,6 +2264,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       if(v.status === 'plenty' || v.status === 'low' || v.status === 'out' || v.status === 'soon' || v.status === null) view.status = v.status;
       if(typeof v.hcat === 'string') view.hcat = v.hcat === '파우치·가방' ? '전체' : v.hcat;
       if(typeof v.hsubtype === 'string') view.hsubtype = v.hsubtype;
+      if(typeof v.hseason === 'string') view.hseason = v.hseason;
+      if(typeof v.hcolor === 'string') view.hcolor = v.hcolor;
+      if(typeof v.htag === 'string') view.htag = v.htag;
       if(typeof v.hbrand === 'string') view.hbrand = v.hbrand === '프리큐어' ? '다마고치' : v.hbrand;
       if(typeof v.hchar === 'string') view.hchar = v.hchar;
       if(typeof v.hseries === 'string') view.hseries = v.hseries;
@@ -2667,14 +2729,19 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     function has(words){ return words.some(function(w){ return text.indexOf(w) >= 0; }); }
     if(has(['충전 케이블','충전케이블','케이블','어댑터','충전기','usb','type-c','c타입','라이트닝'])) return '충전·케이블';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';
-    if(has(['립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','향수','아이섀도우'])) return '화장품';
+    if(has(['향수','바디로션','바디워시','바디미스트','바디크림','핸드크림'])) return '향수·바디';
+    if(has(['립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','아이섀도우'])) return '화장품';
+    if(has(['책','소설','만화','그림책','문제집'])) return '책·문구';
     if(has(['필통','노트','펜','연필','지우개','스티커','마스킹','문구','다이어리','메모지'])) return '문구류';
     if(has(['키링','아크릴','뱃지','배지','굿즈'])) return '소품·굿즈';
     if(isBagItem(o)) return '가방';
     if(has(['파우치'])) return '파우치';
     if(has(['이어폰','헤드폰','키보드','마우스','모니터','노트북','태블릿','휴대폰','전자기기','스피커'])) return '전자기기·주변기기';
     if(has(['소품','데스크테리어'])) return '소품·굿즈';
-    if(has(['옷','양말','모자','신발','의류'])) return '의류·잡화';
+    if(has(['운동화','신발','부츠','샌들','슬리퍼','구두'])) return '신발';
+    if(has(['프라이팬','냄비','식기','접시','컵','수저','주방'])) return '주방·생활용품';
+    if(has(['샤워','욕실','수건','칫솔','치약','샴푸'])) return '욕실';
+    if(has(['옷','양말','모자','의류','티셔츠','바지','치마','원피스'])) return '옷';
     if(has(['쌀','라면','과자','음료','생수','식품','커피'])) return '식품';
     if(zone === 'vanity') return '화장품';
     if(zone === 'kitchen') return '식품';
@@ -2709,6 +2776,8 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       place: String(o.place || '').trim().slice(0, 60),
       disposition: DISPOSITIONS.indexOf(o.disposition) >= 0 ? o.disposition : '유지',
       subtype: category === '가방' ? inferBagSubtype(o) : String(o.subtype || '').trim().slice(0, 30),
+      seasons: normalizeSeasons(o.seasons),
+      tags: normalizeTags(o.tags),
       presets: normalizeBagPresets(o.presets),
       contents: String(o.contents || '').trim().slice(0, 300),
       compartments: String(o.compartments || '').trim().slice(0, 300),
@@ -3428,6 +3497,13 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var elHomeCharWrap = document.getElementById('homeCharWrap');
   var elHomeSeries = document.getElementById('homeSeries');
   var elHomeSeriesWrap = document.getElementById('homeSeriesWrap');
+  var elHomeSubtypeLabel = document.getElementById('homeSubtypeLabel');
+  var elHomeSeasonWrap = document.getElementById('homeSeasonWrap');
+  var elHomeSeasons = document.getElementById('homeSeasons');
+  var elHomeColorWrap = document.getElementById('homeColorWrap');
+  var elHomeColors = document.getElementById('homeColors');
+  var elHomeTagWrap = document.getElementById('homeTagWrap');
+  var elHomeTags = document.getElementById('homeTags');
   var elHomeSearch = document.getElementById('hq');
   var elList = document.getElementById('list');
   var elHomeEmpty = document.getElementById('homeEmpty');
@@ -3469,25 +3545,74 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     });
     elHomeCats.innerHTML = catHtml;
 
-    var showSubtypes = view.hcat === '화장품';
+    var subCat = view.hcat === '화장품' ? '화장품' : (view.hcat === '옷' ? '옷' : '');
+    var showSubtypes = !!subCat;
     if(elHomeSubtypeWrap) elHomeSubtypeWrap.classList.toggle('hidden', !showSubtypes);
+    if(elHomeSubtypeLabel) elHomeSubtypeLabel.textContent = subCat === '옷' ? '옷 종류' : '화장품 종류';
     if(showSubtypes && elHomeSubtypes){
-      var subCounts = {}, cosmeticTotal = 0;
+      var subList = subCat === '옷' ? CLOTH_SUBTYPES : COSMETIC_SUBTYPES;
+      var subCounts = {}, subTotal = 0;
       items.forEach(function(i){
-        if(i.category !== '화장품') return;
-        cosmeticTotal++;
+        if(i.category !== subCat) return;
+        subTotal++;
         if(i.subtype) subCounts[i.subtype] = (subCounts[i.subtype] || 0) + 1;
       });
-      if(view.hsubtype !== '전체' && !subCounts[view.hsubtype]) view.hsubtype = '전체';
-      var subOrder = COSMETIC_SUBTYPES.filter(function(s){ return subCounts[s]; })
-        .concat(Object.keys(subCounts).filter(function(s){ return COSMETIC_SUBTYPES.indexOf(s) < 0; })
-          .sort(function(a,b){ return a.localeCompare(b, 'ko'); }));
-      var subHtml = '<button class="chip' + (view.hsubtype === '전체' ? ' on' : '') + '" data-hsubtype="전체" type="button">전체 종류 <span class="n">' + cosmeticTotal + '</span></button>';
+      if(view.hsubtype !== '전체' && subList.indexOf(view.hsubtype) < 0 && !subCounts[view.hsubtype]) view.hsubtype = '전체';
+      var subOrder = subCat === '옷' ? subList.slice()
+        : subList.filter(function(s){ return subCounts[s]; })
+          .concat(Object.keys(subCounts).filter(function(s){ return subList.indexOf(s) < 0; })
+            .sort(function(a,b){ return a.localeCompare(b, 'ko'); }));
+      var subHtml = '<button class="chip' + (view.hsubtype === '전체' ? ' on' : '') + '" data-hsubtype="전체" type="button">전체 종류 <span class="n">' + subTotal + '</span></button>';
       subOrder.forEach(function(s){
-        subHtml += '<button class="chip' + (view.hsubtype === s ? ' on' : '') + '" data-hsubtype="' + esc(s) + '" type="button">💄 '
-          + esc(s) + ' <span class="n">' + subCounts[s] + '</span></button>';
+        subHtml += '<button class="chip' + (view.hsubtype === s ? ' on' : '') + '" data-hsubtype="' + esc(s) + '" type="button">'
+          + (subCat === '옷' ? '👕 ' : '💄 ') + esc(s) + ' <span class="n">' + (subCounts[s] || 0) + '</span></button>';
       });
       elHomeSubtypes.innerHTML = subHtml;
+    }
+    var clothMode = view.hcat === '옷';
+    if(elHomeSeasonWrap) elHomeSeasonWrap.classList.toggle('hidden', !clothMode);
+    if(clothMode && elHomeSeasons){
+      var seasonCounts = {}, clothTotal = 0;
+      items.forEach(function(i){
+        if(i.category !== '옷') return;
+        clothTotal++;
+        normalizeSeasons(i.seasons).forEach(function(s){ seasonCounts[s] = (seasonCounts[s] || 0) + 1; });
+      });
+      if(view.hseason !== '전체' && SEASON_TAGS.indexOf(view.hseason) < 0) view.hseason = '전체';
+      var seasonHtml = '<button class="chip' + (view.hseason === '전체' ? ' on' : '') + '" data-hseason="전체" type="button">전체 계절 <span class="n">' + clothTotal + '</span></button>';
+      SEASON_TAGS.forEach(function(s){
+        seasonHtml += '<button class="chip' + (view.hseason === s ? ' on' : '') + '" data-hseason="' + esc(s) + '" type="button">'
+          + esc(s) + ' <span class="n">' + (seasonCounts[s] || 0) + '</span></button>';
+      });
+      elHomeSeasons.innerHTML = seasonHtml;
+    }
+    if(elHomeColorWrap) elHomeColorWrap.classList.toggle('hidden', !clothMode);
+    if(clothMode && elHomeColors){
+      var colorCounts = {};
+      items.forEach(function(i){
+        if(i.category !== '옷') return;
+        colorsOfItem(i).forEach(function(c){ colorCounts[c] = (colorCounts[c] || 0) + 1; });
+      });
+      if(view.hcolor !== '전체' && !colorCounts[view.hcolor]) view.hcolor = '전체';
+      var colorHtml = '<button class="chip' + (view.hcolor === '전체' ? ' on' : '') + '" data-hcolor="전체" type="button">전체 색</button>';
+      COLOR_TAGS.filter(function(c){ return colorCounts[c]; }).forEach(function(c){
+        colorHtml += '<button class="chip' + (view.hcolor === c ? ' on' : '') + '" data-hcolor="' + esc(c) + '" type="button">🎨 '
+          + esc(c) + ' <span class="n">' + colorCounts[c] + '</span></button>';
+      });
+      elHomeColors.innerHTML = colorHtml;
+    }
+    var tagCounts = {};
+    items.forEach(function(i){ normalizeTags(i.tags).forEach(function(t){ tagCounts[t] = (tagCounts[t] || 0) + 1; }); });
+    var tagList = Object.keys(tagCounts).sort(function(a,b){ return a.localeCompare(b, 'ko'); });
+    if(elHomeTagWrap) elHomeTagWrap.classList.toggle('hidden', !tagList.length);
+    if(tagList.length && elHomeTags){
+      if(view.htag !== '전체' && !tagCounts[view.htag]) view.htag = '전체';
+      var tagHtml = '<button class="chip' + (view.htag === '전체' ? ' on' : '') + '" data-htag="전체" type="button">전체 태그</button>';
+      tagList.forEach(function(t){
+        tagHtml += '<button class="chip' + (view.htag === t ? ' on' : '') + '" data-htag="' + esc(t) + '" type="button">#'
+          + esc(t) + ' <span class="n">' + tagCounts[t] + '</span></button>';
+      });
+      elHomeTags.innerHTML = tagHtml;
     }
 
     var figureMode = view.hcat === '인형·피규어';
@@ -3587,7 +3712,13 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     var list = items.slice();
     var dups = duplicateCounts();
     if(view.hcat !== '전체') list = list.filter(function(i){ return i.category === view.hcat; });
-    if(view.hcat === '화장품' && view.hsubtype !== '전체') list = list.filter(function(i){ return i.subtype === view.hsubtype; });
+    if((view.hcat === '화장품' || view.hcat === '옷') && view.hsubtype !== '전체') list = list.filter(function(i){ return i.subtype === view.hsubtype; });
+    if(view.hcat === '옷' && view.hseason !== '전체') list = list.filter(function(i){
+      var ss = normalizeSeasons(i.seasons);
+      return ss.indexOf(view.hseason) >= 0 || ss.indexOf('사계절') >= 0;
+    });
+    if(view.hcat === '옷' && view.hcolor !== '전체') list = list.filter(function(i){ return colorsOfItem(i).indexOf(view.hcolor) >= 0; });
+    if(view.htag !== '전체') list = list.filter(function(i){ return normalizeTags(i.tags).indexOf(view.htag) >= 0; });
     if(view.hbrand !== '전체') list = list.filter(function(i){
       return view.hcat === '인형·피규어' ? matchesFigureBrand(i, view.hbrand, i.category) : i.brand === view.hbrand;
     });
@@ -3603,7 +3734,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     var q = String(view.hq || '').trim().toLowerCase();
     if(q){
       list = list.filter(function(i){
-        var hay = [i.name, i.brand, i.character, seriesOf(i, i.category), i.detail, i.category, i.place, i.memo, i.disposition, i.subtype, (i.presets || []).join(' '), i.contents, i.compartments, zoneOf(i.zone).label, STATUS_LABEL[statusOf(i)], i.price].join(' ');
+        var hay = [i.name, i.brand, i.character, seriesOf(i, i.category), i.detail, i.category, i.place, i.memo, i.disposition, i.subtype, normalizeSeasons(i.seasons).join(' '), normalizeTags(i.tags).join(' '), (i.presets || []).join(' '), i.contents, i.compartments, zoneOf(i.zone).label, STATUS_LABEL[statusOf(i)], i.price].join(' ');
         return searchMatchV199(hay, q);
       });
     }
@@ -3693,6 +3824,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     if(itSeries) html += '<span class="pill series">🎀 ' + esc(itSeries) + '</span>';
     if(it.category === '가방' && it.subtype) html += '<span class="pill subtype">🎒 ' + esc(it.subtype) + '</span>';
     if(it.category === '화장품' && it.subtype) html += '<span class="pill subtype">💄 ' + esc(it.subtype) + '</span>';
+    if(it.category === '옷' && it.subtype) html += '<span class="pill subtype">👕 ' + esc(it.subtype) + '</span>';
+    normalizeSeasons(it.seasons).forEach(function(s){ html += '<span class="pill season">' + esc(s) + '</span>'; });
+    normalizeTags(it.tags).forEach(function(t){ html += '<span class="pill tag">#' + esc(t) + '</span>'; });
     if(it.category === '가방' && it.presets && it.presets.length){
       it.presets.forEach(function(pr){ html += '<span class="pill preset">🧳 ' + esc(pr) + '</span>'; });
     }
@@ -3795,7 +3929,10 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     var filterBits = [];
     if(view.status) filterBits.push(view.status === 'soon' ? '기한 임박(D-30 이내)' : '상태 「' + STATUS_LABEL[view.status] + '」');
     if(view.hcat !== '전체') filterBits.push('카테고리 「' + view.hcat + '」');
-    if(view.hcat === '화장품' && view.hsubtype !== '전체') filterBits.push('종류 「' + view.hsubtype + '」');
+    if((view.hcat === '화장품' || view.hcat === '옷') && view.hsubtype !== '전체') filterBits.push('종류 「' + view.hsubtype + '」');
+    if(view.hcat === '옷' && view.hseason !== '전체') filterBits.push('계절 「' + view.hseason + '」');
+    if(view.hcat === '옷' && view.hcolor !== '전체') filterBits.push('색 「' + view.hcolor + '」');
+    if(view.htag !== '전체') filterBits.push('태그 「#' + view.htag + '」');
     if(view.hbrand !== '전체') filterBits.push('브랜드 「' + view.hbrand + '」');
     if(view.hchar !== '전체') filterBits.push('캐릭터 「' + (view.hchar === '__none__' ? '캐릭터 없음' : view.hchar) + '」');
     if(view.hcat === '인형·피규어' && view.hseries !== '전체') filterBits.push('시리즈 「' + (view.hseries === '__none__' ? '시리즈 없음' : view.hseries.split('|')[1]) + '」');
@@ -4284,6 +4421,8 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     if(!b) return;
     view.hcat = b.getAttribute('data-hcat');
     view.hsubtype = '전체';
+    view.hseason = '전체';
+    view.hcolor = '전체';
     view.hbrand = '전체';
     view.hchar = '전체';
     view.hseries = '전체';
@@ -4296,6 +4435,18 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     view.hsubtype = b.getAttribute('data-hsubtype');
     saveView();
     render();
+  });
+  if(elHomeSeasons) elHomeSeasons.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    view.hseason = b.getAttribute('data-hseason'); saveView(); render();
+  });
+  if(elHomeColors) elHomeColors.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    view.hcolor = b.getAttribute('data-hcolor'); saveView(); render();
+  });
+  if(elHomeTags) elHomeTags.addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    view.htag = b.getAttribute('data-htag'); saveView(); render();
   });
   if(elHomeChars) elHomeChars.addEventListener('click', function(e){
     var head = e.target.closest('[data-char-brand-head]');
@@ -4363,6 +4514,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     view.status = null;
     view.hcat = '전체';
     view.hsubtype = '전체';
+    view.hseason = '전체';
+    view.hcolor = '전체';
+    view.htag = '전체';
     view.hbrand = '전체';
     view.hchar = '전체';
     view.hseries = '전체';
@@ -4404,6 +4558,12 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var fCosmeticFields = document.getElementById('f_cosmetic_fields');
   var fCosmeticSubtypeBox = document.getElementById('f_cosmetic_subtype');
   var fCosmeticSubtypeCustom = document.getElementById('f_cosmetic_subtype_custom');
+  var fClothFields = document.getElementById('f_cloth_fields');
+  var fClothSubtypeBox = document.getElementById('f_cloth_subtype');
+  var fSeasonsBox = document.getElementById('f_seasons');
+  var fColorsBox = document.getElementById('f_colors');
+  var fTags = document.getElementById('f_tags');
+  var fTagSuggest = document.getElementById('f_tag_suggest');
   var fZoneBox = document.getElementById('f_zone');
   var fBuy = document.getElementById('f_buy');
   var nameErr = document.getElementById('nameErr');
@@ -4415,10 +4575,13 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var formDisposition = '유지';
   var formBagSubtype = '';
   var formCosmeticSubtype = '';
+  var formClothSubtype = '';
+  var formSeasons = [];
   var formBagPresets = [];
-  fCategory.innerHTML = HOME_CATS.map(function(c){
-    return '<option value="' + esc(c) + '">' + (HOME_CAT_EMOJI[c] || '📦') + ' ' + esc(c) + '</option>';
-  }).join('');
+  fCategory.innerHTML = '<option value="미분류">❔ 미분류 (나중에 채우기)</option>'
+    + HOME_CATS.filter(function(c){ return c !== '미분류'; }).map(function(c){
+      return '<option value="' + esc(c) + '">' + (HOME_CAT_EMOJI[c] || '📦') + ' ' + esc(c) + '</option>';
+    }).join('');
 
   function renderZonePick(){
     fZoneBox.innerHTML = ZONES.map(function(z){
@@ -4475,10 +4638,45 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     }).join('');
     if(fCosmeticSubtypeCustom.value.trim() !== formCosmeticSubtype) fCosmeticSubtypeCustom.value = formCosmeticSubtype;
   }
+  function renderClothPicks(){
+    if(fClothSubtypeBox) fClothSubtypeBox.innerHTML = CLOTH_SUBTYPES.map(function(s){
+      return '<button type="button" data-cloth-subtype="' + esc(s) + '" class="' + (formClothSubtype === s ? 'on' : '') + '">'
+        + esc(s) + ' <small>' + esc(CLOTH_SUBTYPE_EXAMPLES[s] || '') + '</small></button>';
+    }).join('');
+    if(fSeasonsBox) fSeasonsBox.innerHTML = SEASON_TAGS.map(function(s){
+      return '<button type="button" data-season="' + esc(s) + '" class="' + (formSeasons.indexOf(s) >= 0 ? 'on' : '') + '">' + esc(s) + '</button>';
+    }).join('');
+    if(fColorsBox) fColorsBox.innerHTML = COLOR_TAGS.map(function(c){
+      var on = colorsOfItem({detail: fDetail.value}).indexOf(c) >= 0;
+      return '<button type="button" data-color="' + esc(c) + '" class="' + (on ? 'on' : '') + '">🎨 ' + esc(c) + '</button>';
+    }).join('');
+  }
+  function allItemTags(){
+    var seen = {}, out = [];
+    items.forEach(function(i){ normalizeTags(i.tags).forEach(function(t){
+      if(!seen[t]){ seen[t] = true; out.push(t); }
+    }); });
+    return out.sort(function(a,b){ return a.localeCompare(b, 'ko'); });
+  }
+  function renderTagSuggest(){
+    if(!fTags || !fTagSuggest) return;
+    var parts = String(fTags.value || '').split(',');
+    var cur = String(parts[parts.length - 1] || '').trim().replace(/^#+/, '');
+    var entered = normalizeTags(parts.slice(0, -1).join(','));
+    var list = allItemTags().filter(function(t){
+      return entered.indexOf(t) < 0 && (!cur || t.indexOf(cur) >= 0) && t !== cur;
+    }).slice(0, 12);
+    fTagSuggest.classList.toggle('hidden', !list.length);
+    fTagSuggest.innerHTML = list.map(function(t){
+      return '<button type="button" data-tag-suggest="' + esc(t) + '">#' + esc(t) + '</button>';
+    }).join('');
+  }
   function updateBagFieldsVisibility(){
     var isBag = formCategory === '가방';
     fBagFields.classList.toggle('hidden', !isBag);
     if(fCosmeticFields) fCosmeticFields.classList.toggle('hidden', formCategory !== '화장품');
+    if(fClothFields) fClothFields.classList.toggle('hidden', formCategory !== '옷');
+    if(formCategory === '옷') renderClothPicks();
     if(formCategory === '화장품') renderCosmeticPicks();
     if(fDetailLabel) fDetailLabel.textContent = isBag ? '모델·색상·용량' : (formCategory === '화장품' ? '호수/컬러' : '컬러');
     if(isBag) renderBagPicks();
@@ -4508,6 +4706,14 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       '생활용품':['예) 물티슈','예) 브랜드명','예) 컬러','예) 욕실 선반'],
       '식품':['예) 생수 묶음','예) 브랜드명','예) 컬러','예) 주방 팬트리'],
       '의류·잡화':['예) 양말','예) 브랜드명','예) 흰색','예) 옷장 서랍'],
+      '옷':['예) 흰 티셔츠','예) 브랜드명','예) 흰색','예) 옷장'],
+      '신발':['예) 운동화','예) 브랜드명','예) 흰색','예) 신발장'],
+      '책·문구':['예) 소설책','예) 출판사','예) 컬러','예) 책장'],
+      '전자기기·케이블':['예) 충전 케이블','예) 브랜드명','예) 흰색','예) 케이블 파우치'],
+      '주방·생활용품':['예) 프라이팬','예) 브랜드명','예) 컬러','예) 주방 수납장'],
+      '향수·바디':['예) 바디로션','예) 브랜드명','예) 향','예) 화장대'],
+      '욕실':['예) 수건','예) 브랜드명','예) 흰색','예) 욕실 선반'],
+      '미분류':['이름만 적어도 저장돼요','예) 브랜드명','예) 컬러','예) 보관 위치'],
       '기타':['예) 물건 이름','예) 브랜드명','예) 컬러','예) 보관 위치']
     };
     var h = hints[formCategory] || hints['기타'];
@@ -4586,6 +4792,44 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       b.classList.toggle('on', b.getAttribute('data-cosmetic-subtype') === formCosmeticSubtype);
     });
   });
+  if(fClothSubtypeBox) fClothSubtypeBox.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cloth-subtype]'); if(!b) return;
+    var s = b.getAttribute('data-cloth-subtype');
+    formClothSubtype = formClothSubtype === s ? '' : s;
+    renderClothPicks();
+  });
+  if(fSeasonsBox) fSeasonsBox.addEventListener('click', function(e){
+    var b = e.target.closest('[data-season]'); if(!b) return;
+    var s = b.getAttribute('data-season');
+    var i = formSeasons.indexOf(s);
+    if(i >= 0) formSeasons.splice(i, 1); else formSeasons.push(s);
+    formSeasons = normalizeSeasons(formSeasons);
+    renderClothPicks();
+  });
+  if(fColorsBox) fColorsBox.addEventListener('click', function(e){
+    var b = e.target.closest('[data-color]'); if(!b) return;
+    var c = b.getAttribute('data-color');
+    var cur = String(fDetail.value || '').trim();
+    if(colorsOfItem({detail: cur}).indexOf(c) >= 0){
+      (COLOR_SYNONYMS[c] || [c]).forEach(function(w){ cur = cur.split(w).join(' '); });
+      fDetail.value = cur.replace(/\s+/g, ' ').trim();
+    } else {
+      fDetail.value = cur ? cur + ' ' + c : c;
+    }
+    renderClothPicks();
+  });
+  if(fTags){
+    fTags.addEventListener('input', renderTagSuggest);
+    fTags.addEventListener('focus', renderTagSuggest);
+  }
+  if(fTagSuggest) fTagSuggest.addEventListener('click', function(e){
+    var b = e.target.closest('[data-tag-suggest]'); if(!b || !fTags) return;
+    var parts = String(fTags.value || '').split(',');
+    parts[parts.length - 1] = ' ' + b.getAttribute('data-tag-suggest');
+    fTags.value = parts.join(',').replace(/^\s+/, '') + ', ';
+    renderTagSuggest();
+    fTags.focus();
+  });
   fBagPresetsBox.addEventListener('click', function(e){
     var b = e.target.closest('[data-bag-preset]');
     if(!b) return;
@@ -4611,6 +4855,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       formDisposition = DISPOSITIONS.indexOf(it.disposition) >= 0 ? it.disposition : '유지';
       formBagSubtype = it.subtype || '';
       formCosmeticSubtype = formCategory === '화장품' ? (it.subtype || '') : '';
+      formClothSubtype = formCategory === '옷' ? (it.subtype || '') : '';
+      formSeasons = normalizeSeasons(it.seasons);
+      if(fTags) fTags.value = normalizeTags(it.tags).join(', ');
       formBagPresets = normalizeBagPresets(it.presets);
       fBagContents.value = it.contents || '';
       fBagCompartments.value = it.compartments || '';
@@ -4628,7 +4875,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     } else {
       setTxt('sheetTitle', '물건 추가');
       fName.value = '';
-      formCategory = HOME_CATS.indexOf(view.hcat) >= 0 ? view.hcat : '기타';
+      formCategory = HOME_CATS.indexOf(view.hcat) >= 0 ? view.hcat : '미분류';
       fBrand.value = (view.hbrand !== '전체' && view.hbrand !== '기타') ? view.hbrand : '';
       if(fCharacter) fCharacter.value = (view.hchar !== '전체' && view.hchar !== '__none__') ? view.hchar : '';
       if(fSeries) fSeries.value = (view.hseries && view.hseries !== '전체' && view.hseries !== '__none__') ? view.hseries.split('|').slice(1).join('|') : '';
@@ -4637,6 +4884,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       formDisposition = view.htab === 'cleanup' ? '고민 중' : '유지';
       formBagSubtype = '';
       formCosmeticSubtype = (formCategory === '화장품' && view.hsubtype !== '전체') ? view.hsubtype : '';
+      formClothSubtype = (formCategory === '옷' && view.hsubtype !== '전체') ? view.hsubtype : '';
+      formSeasons = (formCategory === '옷' && view.hseason !== '전체') ? [view.hseason] : [];
+      if(fTags) fTags.value = view.htag !== '전체' ? view.htag : '';
       formBagPresets = [];
       fBagContents.value = '';
       fBagCompartments.value = '';
@@ -4656,6 +4906,7 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     renderZonePick();
     renderDispositionPick();
     updateHomeFormHints();
+    renderTagSuggest();
     renderBuyPick();
     refreshSeriesList();
     updateItemDupWarn();
@@ -4697,7 +4948,10 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       disposition: formDisposition,
       subtype: formCategory === '가방' ? String(formBagSubtype || '').trim().slice(0, 30)
         : (formCategory === '화장품' ? String(formCosmeticSubtype || '').trim().slice(0, 30)
-        : (orig ? orig.subtype || '' : '')),
+        : (formCategory === '옷' ? String(formClothSubtype || '').trim().slice(0, 30)
+        : (orig ? orig.subtype || '' : ''))),
+      seasons: formCategory === '옷' ? normalizeSeasons(formSeasons) : (orig ? normalizeSeasons(orig.seasons) : []),
+      tags: fTags ? normalizeTags(fTags.value) : (orig ? normalizeTags(orig.tags) : []),
       presets: formCategory === '가방' ? normalizeBagPresets(formBagPresets) : (orig ? normalizeBagPresets(orig.presets) : []),
       contents: formCategory === '가방' ? String(fBagContents.value || '').trim().slice(0, 300) : (orig ? orig.contents || '' : ''),
       compartments: formCategory === '가방' ? String(fBagCompartments.value || '').trim().slice(0, 300) : (orig ? orig.compartments || '' : ''),
@@ -4729,6 +4983,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
       view.status = null;
       view.hcat = '전체';
       view.hsubtype = '전체';
+      view.hseason = '전체';
+      view.hcolor = '전체';
+      view.htag = '전체';
       view.hbrand = '전체';
       view.hchar = '전체';
       view.hq = '';
@@ -5245,13 +5502,16 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   function guessWishCat(name, url){
     var text = (String(name || '') + ' ' + String(url || '')).toLowerCase();
     function has(words){ return words.some(function(w){ return text.indexOf(w) >= 0; }); }
-    if(has(['메이크업','화장','립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','향수','makeup','oliveyoung','올리브영'])) return '화장품';
+    if(has(['향수','바디로션','바디워시','바디미스트'])) return '향수·바디';
+    if(has(['메이크업','화장','립','틴트','파운데이션','쿠션','섀도','마스카라','아이라이너','블러셔','화장품','세럼','토너','선크림','makeup','oliveyoung','올리브영'])) return '화장품';
     if(has(['인형','피규어','마스코트','봉제','ぬい','figure'])) return '인형·피규어';
     if(has(['키링','아크릴','뱃지','배지','굿즈'])) return '소품·굿즈';
     if(has(['키보드','마우스','모니터','이어폰','헤드폰','전자기기'])) return '전자기기·주변기기';
     if(has(['파우치'])) return '파우치';
     if(has(['가방','백팩','토트','크로스백','숄더백'])) return '가방';
-    if(has(['옷','양말','모자','신발','의류','musinsa','무신사'])) return '의류·잡화';
+    if(has(['운동화','신발','부츠','샌들','구두'])) return '신발';
+    if(has(['책','소설','만화'])) return '책·문구';
+    if(has(['옷','양말','모자','의류','티셔츠','바지','치마','원피스','musinsa','무신사'])) return '옷';
     return '기타';
   }
   function siteLabel(url){
@@ -5500,6 +5760,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
     view.status = null;
     view.hcat = '전체';
     view.hsubtype = '전체';
+    view.hseason = '전체';
+    view.hcolor = '전체';
+    view.htag = '전체';
     view.hbrand = '전체';
     view.hchar = '전체';
     view.hq = '';

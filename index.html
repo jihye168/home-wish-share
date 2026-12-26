@@ -22,8 +22,6 @@ document.documentElement.style.setProperty('--pre-bg',bg);
 <meta name="theme-color" content="#201B17" media="(prefers-color-scheme: dark)">
 <title>내 집 도감</title>
 <style>
-</style>
-<style>
   :root{
     --paper:#FDF8F0; --paper-2:#F7EEDF; --card:#FFFDFA; --line:#EBDECA;
     --ink:#4A3729; --ink-soft:#8B7561; --ink-faint:#B3A08B;
@@ -1983,10 +1981,9 @@ body[data-choco="true"]{--paper:#FBF3E7!important;--paper-2:#F1DFC8!important;--
   var HOME_CATS = ['화장품','향수·바디','인형·피규어','소품·굿즈','책·문구','파우치','가방','전자기기·케이블','주방·생활용품','욕실','식품','옷','신발','기타','미분류'];
   var HOME_CAT_EMOJI = {'화장품':'💄','향수·바디':'🧴','인형·피규어':'🧸','소품·굿즈':'🎀','책·문구':'📚','파우치':'👝','가방':'🎒','전자기기·케이블':'💻','주방·생활용품':'🍳','욕실':'🛁','식품':'🍚','옷':'👕','신발':'👟','기타':'📦','미분류':'❔'};
   var HOME_CAT_ZONE = {'화장품':'vanity','향수·바디':'vanity','인형·피규어':'desk','소품·굿즈':'desk','책·문구':'desk','파우치':'desk','가방':'desk','전자기기·케이블':'desk','주방·생활용품':'kitchen','욕실':'bath','식품':'kitchen','옷':'desk','신발':'desk','기타':'desk','미분류':'desk'};
-  /* v237 카테고리 마이그레이션: 옛 카테고리 물건을 새 카테고리로 옮긴다(멱등) */
+   
   var CAT_MIGRATION = {'의류·잡화':'옷','문구류':'책·문구','전자기기·주변기기':'전자기기·케이블','충전·케이블':'전자기기·케이블','생활용품':'주방·생활용품'};
-  /* 카테고리 상한 12개(미분류 제외 목표): 새 카테고리를 추가할 때는 먼저 삭제·합병 후보를 정한다.
-     자동 이동 경계: 이름으로 분명한 것만 옮기고, 헷갈리는 옛 카테고리 물건은 미분류로 보내 직접 고르게 한다. */
+   
   var HOME_CAT_LIMIT = 12;
   function migrateCat(c, o){
     if(o && c === '의류·잡화'){
@@ -9263,7 +9260,7 @@ body:not(:has(#appsHomeBtn)) #fab{bottom:calc(76px + env(safe-area-inset-bottom)
  new MutationObserver(function(){if(veil.classList.contains('show'))details.open=hasValues();}).observe(veil,{attributes:true,attributeFilter:['class']});
  var cat=document.getElementById('f_category');
  if(cat)cat.addEventListener('change',function(){setTimeout(function(){if(hasValues())details.open=true;},0);});
- // 위시: 이름이 먼저 보이게 사진 칸을 이름 뒤로
+ 
  var wName=document.getElementById('w_name');
  if(wName){var nameField=wName.closest('.field'); var photo=document.getElementById('wPhotoPrev');
    if(nameField&&photo){var photoField=photo.closest('.field'); if(photoField&&photoField!==nameField)nameField.after(photoField);}}
